@@ -16,8 +16,8 @@ import (
 
 func setupSubBalancerRouter(t *testing.T) *gin.Engine {
 	t.Helper()
-	t.Setenv("XUI_DB_FOLDER", t.TempDir())
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	t.Setenv("ALREEF_DB_FOLDER", t.TempDir())
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "alreef.db"))
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	NewSubBalancerController(router.Group("/panel/api"))

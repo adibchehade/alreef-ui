@@ -21,3 +21,11 @@ for mode, bg, fg in (("dark", (0,0,0,0), (255,255,255)), ("light", (0,0,0,0), (2
     f = ImageFont.truetype(F, 64)
     d.text((170, 52), "Alreef", font=f, fill=fg)
     im.save(os.path.join(root, f"media/alreef-ui-{mode}.png"))
+# docs site logos
+import shutil
+docs = os.path.join(root, "docs/public")
+if os.path.isdir(docs):
+    icon(256).save(os.path.join(docs, "favicon.png"))
+    icon(512).save(os.path.join(docs, "icon.png"))
+    for mode in ("dark", "light"):
+        shutil.copy(os.path.join(root, f"media/alreef-ui-{mode}.png"), os.path.join(docs, f"logo-{mode}.png"))

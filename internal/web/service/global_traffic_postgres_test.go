@@ -20,8 +20,8 @@ func initGlobalHeartbeatDB(t *testing.T) *gorm.DB {
 }
 
 func TestGlobalTrafficHeartbeatPostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
-		t.Skip("set XUI_DB_TYPE=postgres and XUI_DB_DSN")
+	if os.Getenv("ALREEF_DB_TYPE") != "postgres" || os.Getenv("ALREEF_DB_DSN") == "" {
+		t.Skip("set ALREEF_DB_TYPE=postgres and ALREEF_DB_DSN")
 	}
 	for _, tc := range []struct {
 		name string

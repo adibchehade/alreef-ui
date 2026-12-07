@@ -44,17 +44,17 @@ describe('buildDockerRun', () => {
       panelPort: '8443',
       webBasePath: '/panel',
     });
-    expect(cmd).toContain('XUI_ENABLE_FAIL2BAN=false');
-    expect(cmd).toContain('XUI_PORT=8443');
-    expect(cmd).toContain('XUI_INIT_WEB_BASE_PATH=/panel');
+    expect(cmd).toContain('ALREEF_ENABLE_FAIL2BAN=false');
+    expect(cmd).toContain('ALREEF_PORT=8443');
+    expect(cmd).toContain('ALREEF_INIT_WEB_BASE_PATH=/panel');
     expect(cmd).toContain('ghcr.io/adibchehade/alreef-ui:latest');
-    expect(cmd).toContain('-v $PWD/db/:/etc/x-ui/');
+    expect(cmd).toContain('-v $PWD/db/:/etc/alreef/');
   });
 
   it('omits unset port and path', () => {
     const cmd = buildDockerRun(base);
-    expect(cmd).not.toContain('XUI_PORT');
-    expect(cmd).not.toContain('XUI_INIT_WEB_BASE_PATH');
+    expect(cmd).not.toContain('ALREEF_PORT');
+    expect(cmd).not.toContain('ALREEF_INIT_WEB_BASE_PATH');
   });
 });
 
@@ -63,7 +63,7 @@ describe('buildDockerCompose', () => {
     const yaml = buildDockerCompose({ ...base, panelPort: '2096' });
     expect(yaml).toContain('image: ghcr.io/adibchehade/alreef-ui:latest');
     expect(yaml).toContain('network_mode: host');
-    expect(yaml).toContain("XUI_PORT: '2096'");
-    expect(yaml).toContain('- ./db/:/etc/x-ui/');
+    expect(yaml).toContain("ALREEF_PORT: '2096'");
+    expect(yaml).toContain('- ./db/:/etc/alreef/');
   });
 });

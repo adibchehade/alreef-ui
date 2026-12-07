@@ -129,8 +129,8 @@ func startControllerTestFakeXrayCore(t *testing.T, servedEmail string) *xray.Pro
 	newHostTestDB(t)
 
 	binDir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", binDir)
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("ALREEF_BIN_FOLDER", binDir)
+	t.Setenv("ALREEF_LOG_FOLDER", t.TempDir())
 	script := "#!/bin/sh\nif [ \"$1\" = \"version\" ]; then\n  echo \"Xray 26.10.21 (Xray, Penetrates Everything.)\"\n  exit 0\nfi\ntrap 'exit 0' TERM INT\nwhile :; do sleep 1; done\n"
 	if err := os.WriteFile(filepath.Join(binDir, xray.GetBinaryName()), []byte(script), 0o755); err != nil {
 		t.Fatalf("write stub xray: %v", err)

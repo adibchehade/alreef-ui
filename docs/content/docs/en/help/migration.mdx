@@ -1,6 +1,6 @@
 ---
 title: Migration
-description: Migrate to alreef-ui from x-ui, between servers, or between alreef-ui versions.
+description: Migrate to alreef-ui from alreef, between servers, or between alreef-ui versions.
 icon: ArrowRightLeft
 ---
 
@@ -13,7 +13,7 @@ Moving to a new server is a database move:
 <Step>
 ### Back up the old server
 
-Copy the database (default `/etc/x-ui/x-ui.db`) and your certificates. See
+Copy the database (default `/etc/alreef/alreef.db`) and your certificates. See
 [Backup & restore](/docs/operations/backup-restore).
 </Step>
 
@@ -40,9 +40,9 @@ pulling a new image — the panel migrates its own database. Across **major**
 versions, read the [release notes](https://github.com/adibchehade/alreef-ui/releases)
 first and take a backup.
 
-## From x-ui
+## From alreef
 
-Importing an older x-ui panel's database directly into alreef-ui is **not
+Importing an older alreef panel's database directly into alreef-ui is **not
 supported** — the schemas differ. Install alreef-ui fresh and recreate
 inbounds/clients, exporting share links from the old panel as you go.
 

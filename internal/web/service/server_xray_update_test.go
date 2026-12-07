@@ -179,11 +179,11 @@ func TestUpdateXray(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dbDir := t.TempDir()
-			t.Setenv("XUI_DB_FOLDER", dbDir)
-			dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+			t.Setenv("ALREEF_DB_FOLDER", dbDir)
+			dbtest.InitDB(t, filepath.Join(dbDir, "alreef.db"))
 			binFolder := t.TempDir()
-			t.Setenv("XUI_BIN_FOLDER", binFolder)
-			t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+			t.Setenv("ALREEF_BIN_FOLDER", binFolder)
+			t.Setenv("ALREEF_LOG_FOLDER", t.TempDir())
 
 			binary := filepath.Join(binFolder, xray.GetBinaryName())
 			if err := os.WriteFile(binary, []byte(installed), 0o755); err != nil {

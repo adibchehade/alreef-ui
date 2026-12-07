@@ -16,8 +16,8 @@ import (
 // only on now-eligible inbounds, and never overwriting an explicit flow.
 func TestRestoreVisionFlowForEligibleInbound(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("ALREEF_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "alreef.db"))
 	db := database.GetDB()
 
 	const vision = "xtls-rprx-vision"

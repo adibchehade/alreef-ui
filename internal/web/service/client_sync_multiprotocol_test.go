@@ -11,8 +11,8 @@ import (
 
 func TestSyncInbound_PreservesCredentialsAcrossProtocols(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("ALREEF_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "alreef.db"))
 
 	db := database.GetDB()
 
@@ -71,8 +71,8 @@ func TestSyncInbound_PreservesCredentialsAcrossProtocols(t *testing.T) {
 
 func TestSyncInbound_AllowsClearingFlow(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("ALREEF_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "alreef.db"))
 
 	db := database.GetDB()
 

@@ -47,8 +47,8 @@ type nodeUnderContract struct {
 func startContractNode(t *testing.T) *nodeUnderContract {
 	t.Helper()
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("ALREEF_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "alreef.db"))
 	prevMgr := runtime.GetManager()
 	runtime.SetManager(runtime.NewManager(runtime.LocalDeps{APIPort: func() int { return 0 }, SetNeedRestart: func() {}}))
 	t.Cleanup(func() { runtime.SetManager(prevMgr) })

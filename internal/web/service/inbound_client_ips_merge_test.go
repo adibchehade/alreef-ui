@@ -28,8 +28,8 @@ func setupClientIpTestDB(t *testing.T) {
 	}
 	t.Cleanup(cleanup)
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("ALREEF_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "alreef.db"))
 }
 
 func marshalIps(t *testing.T, entries ...model.ClientIpEntry) string {

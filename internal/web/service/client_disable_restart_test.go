@@ -80,8 +80,8 @@ func TestManualDisableRestartsACoreThatLearnedTheClientOverTheAPI(t *testing.T) 
 		isManuallyStopped.Store(stopped)
 		pendingXrayRestart.Store(pending)
 	})
-	t.Setenv("XUI_BIN_FOLDER", t.TempDir())
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("ALREEF_BIN_FOLDER", t.TempDir())
+	t.Setenv("ALREEF_LOG_FOLDER", t.TempDir())
 	if err := os.WriteFile(xray.GetBinaryPath(), []byte(fakeXrayCore("26.10.21", true)), 0o755); err != nil {
 		t.Fatal(err)
 	}

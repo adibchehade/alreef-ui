@@ -25,8 +25,8 @@ import (
 func seedSubDB(t testing.TB) {
 	t.Helper()
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("ALREEF_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "alreef.db"))
 }
 
 // seedSubInbound creates a VLESS inbound with one client wired into the

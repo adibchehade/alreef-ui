@@ -60,7 +60,7 @@ Two key ideas that explain most of the complexity:
 **Backend (Go 1.27):**
 
 - Web framework: **Gin** (`gin-gonic/gin`) + sessions (cookie store), gzip.
-- ORM: **GORM** with **SQLite** (default) or **PostgreSQL** (`XUI_DB_TYPE=postgres`).
+- ORM: **GORM** with **SQLite** (default) or **PostgreSQL** (`ALREEF_DB_TYPE=postgres`).
 - Scheduler: **robfig/cron/v3** (seconds-precision) for all background jobs.
 - Xray: **xtls/xray-core** vendored as a library; the panel talks to the running core over
   its **gRPC API** and also shells out to manage the process.
@@ -133,7 +133,7 @@ alreef-ui/
 │
 ├── internal/                   # ALL backend Go code (private packages)
 │   ├── config/                 # Env-var config: paths, DB kind/DSN, log level, version
-│   │                           #   Every XUI_* env var is read here (config.go)
+│   │                           #   Every ALREEF_* env var is read here (config.go)
 │   ├── database/
 │   │   ├── db.go               # InitDB: connect, AutoMigrate, seeders (~1.4k lines). DB hotspot.
 │   │   ├── migrate_data.go     # Data migrations (seeders/normalizers beyond AutoMigrate)
@@ -145,7 +145,7 @@ alreef-ui/
 │   ├── pia/                    # PIA WireGuard protocol client (auth, signed server list, /addKey)
 │   ├── eventbus/               # In-process pub/sub (buffered channel): outbound.down|up,
 │   │                           #   xray.crash, node.down|up, cpu.high, memory.high, login.attempt
-│   ├── tunnelmonitor/          # Optional tunnel health probe (XUI_TUNNEL_HEALTH_* env vars):
+│   ├── tunnelmonitor/          # Optional tunnel health probe (ALREEF_TUNNEL_HEALTH_* env vars):
 │   │                           #   HTTP probe (default Cloudflare trace); repeated failures
 │   │                           #   trigger an Xray restart hook. Independent of panel settings.
 │   ├── xray/                   # Xray-core integration (the proxy engine wrapper)
@@ -288,8 +288,8 @@ alreef-ui/
 ├── media/                    # README images
 │
 ├── Dockerfile / docker-compose.yml / DockerEntrypoint.sh / DockerInit.sh   # Container build/run
-├── install.sh / update.sh / x-ui.sh                        # VPS install + management CLI
-├── x-ui.service.*  / x-ui.rc                               # systemd units (debian/rhel/arch) + rc script
+├── install.sh / update.sh / alreef.sh                        # VPS install + management CLI
+├── alreef.service.*  / alreef.rc                               # systemd units (debian/rhel/arch) + rc script
 ├── windows_files/                                          # Windows service support
 └── .github/workflows/        # CI: ci.yml, codeql.yml, docker.yml, release.yml,
                               #     mutation.yml, cleanup_caches.yml, claude-pr-review.yml,
@@ -509,7 +509,7 @@ notifications instead of importing notification services into producers.
 ### 5.8 Tunnel health monitor
 
 `internal/tunnelmonitor/` is an optional watchdog configured **only via env vars**
-(`XUI_TUNNEL_HEALTH_*`, read in `internal/config/`), deliberately independent of panel
+(`ALREEF_TUNNEL_HEALTH_*`, read in `internal/config/`), deliberately independent of panel
 settings so it can be enabled from a systemd `EnvironmentFile` even when the panel is
 unreachable. It periodically probes an HTTP URL (default: Cloudflare trace endpoint) through
 the tunnel; after N successive failures (default 3) it fires a recovery callback wired to an
@@ -578,7 +578,7 @@ for AutoMigrate in `internal/database/db.go`.
 | **Discord bot** commands & reports                                                | `service/discord/`                                                           | `job/discord_notify_job.go`                                                                         |
 | **Email notifications**                                                           | `service/email/`                                                             | `internal/eventbus/` (consumers)                                                                    |
 | **CPU / memory alerts** not firing                                                | `job/check_cpu_usage.go`, `job/check_memory_usage.go`                        | `internal/eventbus/`, notifier settings in `service/setting.go`                                     |
-| Xray auto-restart on **dead tunnel**                                              | `internal/tunnelmonitor/`                                                    | `XUI_TUNNEL_HEALTH_*` in `internal/config/`                                                         |
+| Xray auto-restart on **dead tunnel**                                              | `internal/tunnelmonitor/`                                                    | `ALREEF_TUNNEL_HEALTH_*` in `internal/config/`                                                         |
 | **WARP / Nord / PIA** outbound integration                                        | `service/integration/warp.go` / `nord.go` / `pia.go`                         | `internal/pia/`, `frontend/src/pages/xray/overrides/`                                               |
 | **MTProto** proxy issues                                                          | `internal/mtproto/manager.go`, `mtproto/process*.go`                         | `job/mtproto_job.go`                                                                                |
 | **DB migration** / new column                                                     | `internal/database/db.go` (AutoMigrate list), `migrate_data.go`              | `model/model.go`                                                                                    |
@@ -680,8 +680,8 @@ them with a comment starting `@claude review` on a PR or `@claude analyze` on an
 ## 10. Gotchas & conventions
 
 - **Module path is `.../v3`.** Internal imports use `github.com/adibchehade/alreef-ui/v3/internal/...`.
-- **SQLite vs Postgres.** Default is SQLite at `{XUI_DB_FOLDER}/x-ui.db`. Postgres via
-  `XUI_DB_TYPE=postgres` + `XUI_DB_DSN`. Some SQL paths are dialect-aware (`database/dialect.go`);
+- **SQLite vs Postgres.** Default is SQLite at `{ALREEF_DB_FOLDER}/alreef.db`. Postgres via
+  `ALREEF_DB_TYPE=postgres` + `ALREEF_DB_DSN`. Some SQL paths are dialect-aware (`database/dialect.go`);
   test both when touching raw queries (there are `*_scale_postgres_test.go` suites).
 - **`Inbound.Settings` / `StreamSettings` / `Sniffing` are raw JSON strings**, not structured
   columns. Parsing/validation happens in services and the `xray` package, not in GORM.

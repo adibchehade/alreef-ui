@@ -9,9 +9,9 @@ alreef-ui хранит всё — входящие подключения, кл�
 
 ## SQLite (по умолчанию)
 
-Один файл по пути `/etc/x-ui/x-ui.db`. Никакой настройки не требуется, идеально
+Один файл по пути `/etc/alreef/alreef.db`. Никакой настройки не требуется, идеально
 подходит для небольших и средних развёртываний. Папку можно изменить с помощью
-[`XUI_DB_FOLDER`](/docs/reference/env-vars#database) (в Windows по умолчанию она
+[`ALREEF_DB_FOLDER`](/docs/reference/env-vars#database) (в Windows по умолчанию она
 располагается рядом с бинарным файлом).
 
 ## PostgreSQL
@@ -19,20 +19,20 @@ alreef-ui хранит всё — входящие подключения, кл�
 Рекомендуется при большом количестве клиентов или конфигурациях с несколькими
 узлами. Инсталлятор может установить PostgreSQL локально за вас либо принять DSN
 к уже существующему серверу. Во время выполнения бэкенд выбирается через
-переменные окружения, которые инсталлятор записывает в `/etc/default/x-ui`:
+переменные окружения, которые инсталлятор записывает в `/etc/default/alreef`:
 
-```bash title="/etc/default/x-ui"
-XUI_DB_TYPE=postgres
-XUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
+```bash title="/etc/default/alreef"
+ALREEF_DB_TYPE=postgres
+ALREEF_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
 ```
 
-Настройте пул соединений с помощью `XUI_DB_MAX_OPEN_CONNS` и
-`XUI_DB_MAX_IDLE_CONNS`.
+Настройте пул соединений с помощью `ALREEF_DB_MAX_OPEN_CONNS` и
+`ALREEF_DB_MAX_IDLE_CONNS`.
 
 ### Docker
 
 `docker compose up -d` продолжает использовать SQLite. Чтобы запустить со
-встроенным сервисом PostgreSQL, раскомментируйте две строки `XUI_DB_*` в
+встроенным сервисом PostgreSQL, раскомментируйте две строки `ALREEF_DB_*` в
 `docker-compose.yml` и запустите с профилем:
 
 ```bash
@@ -44,13 +44,13 @@ docker compose --profile postgres up -d
 Перенесите существующую установку SQLite на PostgreSQL встроенной командой:
 
 ```bash
-x-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+alreef migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
 ```
 
-Затем задайте `XUI_DB_TYPE` и `XUI_DB_DSN` в `/etc/default/x-ui` и перезапустите:
+Затем задайте `ALREEF_DB_TYPE` и `ALREEF_DB_DSN` в `/etc/default/alreef` и перезапустите:
 
 ```bash
-systemctl restart x-ui
+systemctl restart alreef
 ```
 
 <Callout type="info">

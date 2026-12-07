@@ -632,9 +632,9 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 	}
 	if _, configured, envErr := config.GetPortOverride(); configured {
 		if envErr != nil {
-			logger.Warning("Ignoring invalid XUI_PORT; using configured web port:", port, envErr)
+			logger.Warning("Ignoring invalid ALREEF_PORT; using configured web port:", port, envErr)
 		} else {
-			logger.Info("Using XUI_PORT override for web panel port:", port)
+			logger.Info("Using ALREEF_PORT override for web panel port:", port)
 		}
 	}
 	listenAddr := net.JoinHostPort(listen, strconv.Itoa(port))

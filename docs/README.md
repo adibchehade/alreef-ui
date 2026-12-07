@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://docs.sanaei.dev">
+  <a href="https://docs.alreef.es">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.png" />
       <img src="public/logo-light.png" alt="alreef-ui" width="180" />
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://docs.sanaei.dev"><img src="https://img.shields.io/badge/docs-docs.sanaei.dev-22d3ee?style=flat-square" alt="Live site" /></a>
+  <a href="https://docs.alreef.es"><img src="https://img.shields.io/badge/docs-docs.alreef.es-22d3ee?style=flat-square" alt="Live site" /></a>
   <a href="https://github.com/adibchehade/alreef-ui/actions/workflows/docs-ci.yml"><img src="https://github.com/adibchehade/alreef-ui/actions/workflows/docs-ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0" /></a>
   <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js" alt="Next.js 16" />
@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <a href="https://docs.sanaei.dev"><b>Read the docs →</b></a>
+  <a href="https://docs.alreef.es"><b>Read the docs →</b></a>
 </p>
 
 ---
@@ -32,7 +32,7 @@
 ## Overview
 
 This directory (`docs/` in the [alreef-ui](https://github.com/adibchehade/alreef-ui) monorepo) contains
-the source for [docs.sanaei.dev](https://docs.sanaei.dev) — a static-first documentation and
+the source for [docs.alreef.es](https://docs.alreef.es) — a static-first documentation and
 marketing site built with [Fumadocs](https://fumadocs.dev) on Next.js. It has **no backend,
 no database, and no auth**: every page is prerendered and every tool runs entirely in the
 browser.

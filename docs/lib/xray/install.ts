@@ -35,11 +35,11 @@ export function buildScriptCommand(options: InstallOptions): string {
 export function buildDockerRun(options: InstallOptions): string {
   const lines = ['docker run -itd'];
   lines.push(`  -e XRAY_VMESS_AEAD_FORCED=false`);
-  lines.push(`  -e XUI_ENABLE_FAIL2BAN=${options.enableFail2ban ? 'true' : 'false'}`);
-  if (options.panelPort.trim()) lines.push(`  -e XUI_PORT=${options.panelPort.trim()}`);
+  lines.push(`  -e ALREEF_ENABLE_FAIL2BAN=${options.enableFail2ban ? 'true' : 'false'}`);
+  if (options.panelPort.trim()) lines.push(`  -e ALREEF_PORT=${options.panelPort.trim()}`);
   if (options.webBasePath.trim())
-    lines.push(`  -e XUI_INIT_WEB_BASE_PATH=${options.webBasePath.trim()}`);
-  lines.push(`  -v $PWD/db/:/etc/x-ui/`);
+    lines.push(`  -e ALREEF_INIT_WEB_BASE_PATH=${options.webBasePath.trim()}`);
+  lines.push(`  -v $PWD/db/:/etc/alreef/`);
   lines.push(`  -v $PWD/cert/:/root/cert/`);
   lines.push(`  --network=host`);
   lines.push(`  --restart=unless-stopped`);
@@ -52,11 +52,11 @@ export function buildDockerRun(options: InstallOptions): string {
 export function buildDockerCompose(options: InstallOptions): string {
   const env: string[] = [
     `      XRAY_VMESS_AEAD_FORCED: 'false'`,
-    `      XUI_ENABLE_FAIL2BAN: '${options.enableFail2ban ? 'true' : 'false'}'`,
+    `      ALREEF_ENABLE_FAIL2BAN: '${options.enableFail2ban ? 'true' : 'false'}'`,
   ];
-  if (options.panelPort.trim()) env.push(`      XUI_PORT: '${options.panelPort.trim()}'`);
+  if (options.panelPort.trim()) env.push(`      ALREEF_PORT: '${options.panelPort.trim()}'`);
   if (options.webBasePath.trim())
-    env.push(`      XUI_INIT_WEB_BASE_PATH: '${options.webBasePath.trim()}'`);
+    env.push(`      ALREEF_INIT_WEB_BASE_PATH: '${options.webBasePath.trim()}'`);
 
   return [
     `services:`,
@@ -64,7 +64,7 @@ export function buildDockerCompose(options: InstallOptions): string {
     `    image: ${IMAGE}`,
     `    container_name: alreef-ui`,
     `    volumes:`,
-    `      - ./db/:/etc/x-ui/`,
+    `      - ./db/:/etc/alreef/`,
     `      - ./cert/:/root/cert/`,
     `    environment:`,
     ...env,

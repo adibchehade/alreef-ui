@@ -62,8 +62,8 @@ type sponsorLogo struct {
 }
 
 var (
-	sponsorsURL     = "https://raw.githubusercontent.com/mhsanaei/sponsors/refs/heads/main/3X/sponsors.json"
-	sponsorLogoBase = "https://raw.githubusercontent.com/mhsanaei/sponsors/refs/heads/main/3X/logos/"
+	sponsorsURL     = "https://raw.githubusercontent.com/adibchehade/alreef-ui/main/sponsors/sponsors.json"
+	sponsorLogoBase = "https://raw.githubusercontent.com/adibchehade/alreef-ui/main/sponsors/logos/"
 	sponsorNow      = time.Now
 
 	// The panel proxies logos from sponsorLogoBase: CSP stays 'self' and no third party sees admin IPs.
@@ -164,7 +164,7 @@ func fetchSponsorLogo(name string) ([]byte, string, error) {
 	}
 }
 
-// readSponsorSource reads a sibling checkout of mhsanaei/sponsors under XUI_DEBUG so
+// readSponsorSource reads a sibling checkout of mhsanaei/sponsors under ALREEF_DEBUG so
 // sponsor edits can be previewed locally before they are pushed.
 func readSponsorSource(url, localPath string, limit int) ([]byte, error) {
 	if !config.IsDebug() {

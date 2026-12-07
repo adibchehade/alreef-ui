@@ -8,14 +8,14 @@ export const docsContentRoute = '/llms.mdx/docs';
 // The alreef-ui product repository — used for the navbar GitHub link,
 // build-time star/release stats, and install commands.
 export const productRepo = {
-  user: 'MHSanaei',
+  user: 'adibchehade',
   repo: 'alreef-ui',
   branch: 'main',
 };
 
 // Where these docs live in the alreef-ui monorepo — used for "Edit on GitHub" links.
 export const gitConfig = {
-  user: 'MHSanaei',
+  user: 'adibchehade',
   repo: 'alreef-ui',
   branch: 'main',
   docsDir: 'docs/content/docs',
@@ -27,7 +27,7 @@ export const productRepoUrl = `https://github.com/${productRepo.user}/${productR
 export const deepWikiUrl = `https://deepwiki.com/${productRepo.user}/${productRepo.repo}`;
 
 // Official alreef-ui community channel on Telegram (announcements & support).
-export const telegramChannel = 'XrayUI';
+export const telegramChannel = 'alreef_support';
 export const telegramChannelUrl = `https://t.me/${telegramChannel}`;
 
 // Support the developer — donation page with funding goals/targets.
@@ -37,4 +37,4 @@ export const donateUrl = 'https://alreef.es/';
 // Defaults to the production domain, so the env var is optional. Use `||` (not
 // `??`) so an empty string — e.g. an unset `${{ vars.NEXT_PUBLIC_SITE_URL }}`
 // in CI — also falls back instead of shipping a blank origin.
-export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://docs.sanaei.dev';
+export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://docs.alreef.es';

@@ -103,7 +103,7 @@ func TestBulkDeleteStopsPushingToAHungNode(t *testing.T) {
 	if err := database.CloseDB(); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.InitDB(filepath.Join(os.Getenv("XUI_DB_FOLDER"), "x-ui.db")); err != nil {
+	if err := database.InitDB(filepath.Join(os.Getenv("ALREEF_DB_FOLDER"), "alreef.db")); err != nil {
 		t.Fatal(err)
 	}
 	f.setHold(false)

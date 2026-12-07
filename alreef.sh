@@ -157,7 +157,7 @@ ip_ssl_select_ipv6() {
     local -a candidates=() labels=()
     if [[ -n "$configured" ]]; then
         if ! ip_ssl_public_ipv6 "$configured"; then
-            printf 'Invalid public IPv6 in XUI_SSL_IPV6: %s\n' "$configured" >&2
+            printf 'Invalid public IPv6 in ALREEF_SSL_IPV6: %s\n' "$configured" >&2
             return 1
         fi
         printf '%s\n' "$configured"
@@ -502,7 +502,7 @@ ip_ssl_schedule() (
     # Different destinations share the user's crontab, but can order and stage in parallel.
     exec 8>>"$home/.xui-ip-crontab.lock" && flock -x 8 || return 1
     command=$(ip_ssl_shell_quote "$state/renew-v1")
-    line="19 * * * * $command # x-ui managed IP certificate"
+    line="19 * * * * $command # alreef managed IP certificate"
     if ! existing=$(LC_ALL=C crontab -l 2>&1); then
         case "$existing" in
             *"no crontab for "*|*"No such file or directory"*) existing='' ;;
@@ -654,7 +654,7 @@ ip_ssl_write_runner() {
     local state="$1" temp
     temp=$(mktemp "$state/.runner.XXXXXX") || return 1
     if {
-        printf '#!/bin/bash\n# x-ui managed IP certificate deployment v1\n'
+        printf '#!/bin/bash\n# alreef managed IP certificate deployment v1\n'
         # The OpenRC service commands live in /sbin on Alpine.
         # shellcheck disable=SC2016
         printf 'export PATH="${PATH:+$PATH:}/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"\n'
@@ -725,18 +725,18 @@ os_version=""
 os_version=$(grep "^VERSION_ID" /etc/os-release | cut -d '=' -f2 | tr -d '"' | tr -d '.')
 
 running_in_docker="false"
-if [[ -f /.dockerenv ]] || [[ "${XUI_IN_DOCKER}" == "true" ]]; then
+if [[ -f /.dockerenv ]] || [[ "${ALREEF_IN_DOCKER}" == "true" ]]; then
     running_in_docker="true"
 fi
 
 # Declare Variables
 if [[ "${running_in_docker}" == "true" ]]; then
-    xui_folder="${XUI_MAIN_FOLDER:=/app}"
+    xui_folder="${ALREEF_MAIN_FOLDER:=/app}"
 else
-    xui_folder="${XUI_MAIN_FOLDER:=/usr/local/x-ui}"
+    xui_folder="${ALREEF_MAIN_FOLDER:=/usr/local/alreef}"
 fi
-xui_service="${XUI_SERVICE:=/etc/systemd/system}"
-log_folder="${XUI_LOG_FOLDER:=/var/log/x-ui}"
+xui_service="${ALREEF_SERVICE:=/etc/systemd/system}"
+log_folder="${ALREEF_LOG_FOLDER:=/var/log/alreef}"
 mkdir -p "${log_folder}"
 iplimit_log_path="${log_folder}/3xipl.log"
 iplimit_banned_log_path="${log_folder}/3xipl-banned.log"
@@ -783,7 +783,7 @@ install() {
 }
 
 update() {
-    confirm "This function will update all x-ui components to the latest version, and the data will not be lost. Do you want to continue?" "y"
+    confirm "This function will update all alreef components to the latest version, and the data will not be lost. Do you want to continue?" "y"
     if [[ $? != 0 ]]; then
         LOGE "Cancelled"
         if [[ $# == 0 ]]; then
@@ -799,7 +799,7 @@ update() {
 }
 
 update_dev() {
-    confirm "This will update x-ui to the latest DEV commit (the rolling 'dev-latest' build, not a stable release). Your data is preserved. Continue?" "y"
+    confirm "This will update alreef to the latest DEV commit (the rolling 'dev-latest' build, not a stable release). Your data is preserved. Continue?" "y"
     if [[ $? != 0 ]]; then
         LOGE "Cancelled"
         if [[ $# == 0 ]]; then
@@ -807,9 +807,9 @@ update_dev() {
         fi
         return 0
     fi
-    # XUI_UPDATE_TAG tells update.sh to install the dev-latest pre-release
+    # ALREEF_UPDATE_TAG tells update.sh to install the dev-latest pre-release
     # instead of the latest stable tag.
-    XUI_UPDATE_TAG="dev-latest" bash <(curl -Ls https://raw.githubusercontent.com/adibchehade/alreef-ui/main/update.sh)
+    ALREEF_UPDATE_TAG="dev-latest" bash <(curl -Ls https://raw.githubusercontent.com/adibchehade/alreef-ui/main/update.sh)
     if [[ $? == 0 ]]; then
         LOGI "Dev update is complete, Panel has automatically restarted "
         before_show_menu
@@ -819,11 +819,11 @@ update_dev() {
 replace_xui_script() {
     local url="$1"
     local use_if_modified_since="$2"
-    local temp_file="/usr/bin/x-ui-temp.$$"
+    local temp_file="/usr/bin/alreef-temp.$$"
 
     rm -f "$temp_file"
     if [[ "$use_if_modified_since" == "true" ]]; then
-        curl -fLRo "$temp_file" -z /usr/bin/x-ui "$url"
+        curl -fLRo "$temp_file" -z /usr/bin/alreef "$url"
     else
         curl -fLRo "$temp_file" "$url"
     fi
@@ -834,20 +834,20 @@ replace_xui_script() {
 
     if [[ ! -s "$temp_file" ]]; then
         rm -f "$temp_file"
-        # -z above means "not modified since /usr/bin/x-ui" rather than a
+        # -z above means "not modified since /usr/bin/alreef" rather than a
         # real failure, so an empty download here is success, not an error.
         [[ "$use_if_modified_since" == "true" ]] && return 0
         return 1
     fi
 
-    mv -f "$temp_file" /usr/bin/x-ui
+    mv -f "$temp_file" /usr/bin/alreef
     if [[ $? != 0 ]]; then
         rm -f "$temp_file"
         return 1
     fi
     # The move already landed the new script; a transient chmod failure here
     # shouldn't make callers think the whole replace failed.
-    chmod +x /usr/bin/x-ui
+    chmod +x /usr/bin/alreef
     return 0
 }
 
@@ -855,12 +855,12 @@ replace_xui_script() {
 # tag; fall back to main only when no script is published for the version.
 installed_script_url() {
     local ver
-    ver=$("${xui_folder}/x-ui" -v 2> /dev/null | tr -d '[:space:]')
-    if [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && curl -fsIL -o /dev/null "https://raw.githubusercontent.com/adibchehade/alreef-ui/v${ver}/x-ui.sh"; then
-        echo "https://raw.githubusercontent.com/adibchehade/alreef-ui/v${ver}/x-ui.sh"
+    ver=$("${xui_folder}/alreef" -v 2> /dev/null | tr -d '[:space:]')
+    if [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && curl -fsIL -o /dev/null "https://raw.githubusercontent.com/adibchehade/alreef-ui/v${ver}/alreef.sh"; then
+        echo "https://raw.githubusercontent.com/adibchehade/alreef-ui/v${ver}/alreef.sh"
     else
-        echo -e "${yellow}No x-ui.sh published for the installed version (${ver:-unknown}), using main${plain}" >&2
-        echo "https://raw.githubusercontent.com/adibchehade/alreef-ui/main/x-ui.sh"
+        echo -e "${yellow}No alreef.sh published for the installed version (${ver:-unknown}), using main${plain}" >&2
+        echo "https://raw.githubusercontent.com/adibchehade/alreef-ui/main/alreef.sh"
     fi
 }
 
@@ -876,7 +876,7 @@ update_menu() {
     fi
 
     if replace_xui_script "$(installed_script_url)" "false"; then
-        chmod +x ${xui_folder}/x-ui.sh
+        chmod +x ${xui_folder}/alreef.sh
         echo -e "${green}Update successful. The panel has automatically restarted.${plain}"
         exit 0
     else
@@ -909,13 +909,13 @@ delete_script() {
 xui_env_file_path() {
     case "${release}" in
         ubuntu | debian | armbian)
-            echo "/etc/default/x-ui"
+            echo "/etc/default/alreef"
             ;;
         arch | manjaro | parch | alpine)
-            echo "/etc/conf.d/x-ui"
+            echo "/etc/conf.d/alreef"
             ;;
         *)
-            echo "/etc/sysconfig/x-ui"
+            echo "/etc/sysconfig/alreef"
             ;;
     esac
 }
@@ -930,19 +930,19 @@ uninstall() {
     fi
 
     if [[ $release == "alpine" ]]; then
-        rc-service x-ui stop
-        rc-update del x-ui
-        rm /etc/init.d/x-ui -f
+        rc-service alreef stop
+        rc-update del alreef
+        rm /etc/init.d/alreef -f
     else
-        systemctl stop x-ui
-        systemctl disable x-ui
-        rm ${xui_service}/x-ui.service -f
+        systemctl stop alreef
+        systemctl disable alreef
+        rm ${xui_service}/alreef.service -f
         # The sandbox drop-in generated by install.sh/update.sh lives beside the
-        # unit; leaving it behind would keep an empty x-ui.service.d around and
+        # unit; leaving it behind would keep an empty alreef.service.d around and
         # silently re-apply on a later install of another unit of the same name.
         # Local drop-ins the operator added go with it, which is what an
         # uninstall is expected to do.
-        rm -rf -- "${xui_service}/x-ui.service.d"
+        rm -rf -- "${xui_service}/alreef.service.d"
         systemctl daemon-reload
         systemctl reset-failed
     fi
@@ -950,11 +950,11 @@ uninstall() {
     local panel_used_postgres="false"
     local db_env_file
     db_env_file="$(xui_env_file_path)"
-    if [[ -r "$db_env_file" ]] && grep -q '^XUI_DB_TYPE=postgres' "$db_env_file"; then
+    if [[ -r "$db_env_file" ]] && grep -q '^ALREEF_DB_TYPE=postgres' "$db_env_file"; then
         panel_used_postgres="true"
     fi
 
-    rm /etc/x-ui/ -rf
+    rm /etc/alreef/ -rf
     rm ${xui_folder}/ -rf
     rm -f "$db_env_file"
 
@@ -988,15 +988,15 @@ reset_user() {
 
     read -rp "Do you want to disable currently configured two-factor authentication? (y/n): " twoFactorConfirm
     if [[ $twoFactorConfirm != "y" && $twoFactorConfirm != "Y" ]]; then
-        ${xui_folder}/x-ui setting -username "${config_account}" -password "${config_password}" > /dev/null 2>&1
+        ${xui_folder}/alreef setting -username "${config_account}" -password "${config_password}" > /dev/null 2>&1
     else
-        ${xui_folder}/x-ui setting -username "${config_account}" -password "${config_password}" -resetTwoFactor=true > /dev/null 2>&1
+        ${xui_folder}/alreef setting -username "${config_account}" -password "${config_password}" -resetTwoFactor=true > /dev/null 2>&1
         echo -e "Two factor authentication has been disabled."
     fi
 
     echo -e "Panel login username has been reset to: ${green} ${config_account} ${plain}"
     echo -e "Panel login password has been reset to: ${green} ${config_password} ${plain}"
-    echo -e "${green} Please use the new login username and password to access the X-UI panel. Also remember them! ${plain}"
+    echo -e "${green} Please use the new login username and password to access the Alreef panel. Also remember them! ${plain}"
     confirm_restart
 }
 
@@ -1032,7 +1032,7 @@ confirm_menu_webbasepath() {
 # absolute, normalized path record and reject reported getter failures as well.
 read_menu_webbasepath() {
     local settings path
-    settings=$("${xui_folder}/x-ui" setting -show 2>&1) || return 1
+    settings=$("${xui_folder}/alreef" setting -show 2>&1) || return 1
     path=$(awk '
         /^(Database initialization failed:|get .* failed, error info:)/ {failed = 1}
         /^webBasePath: / {count++; value = $0; sub(/^webBasePath: /, "", value)}
@@ -1100,7 +1100,7 @@ reset_webbasepath() {
         return 0
     fi
 
-    if ! settings_output=$("${xui_folder}/x-ui" setting -webBasePath "${config_webBasePath}" 2>&1) ||
+    if ! settings_output=$("${xui_folder}/alreef" setting -webBasePath "${config_webBasePath}" 2>&1) ||
         ! grep -Fxq 'Base URI path set successfully' <<< "$settings_output"; then
         printf '%s\n' "$settings_output" >&2
         echo 'Failed to update the Web Base Path; the panel was not restarted.' >&2
@@ -1123,13 +1123,13 @@ reset_config() {
         fi
         return 0
     fi
-    ${xui_folder}/x-ui setting -reset
+    ${xui_folder}/alreef setting -reset
     echo -e "All panel settings have been reset to default."
     restart
 }
 
 check_config() {
-    local info=$(${xui_folder}/x-ui setting -show true)
+    local info=$(${xui_folder}/alreef setting -show true)
     if [[ $? != 0 ]]; then
         LOGE "get current settings error, please check logs"
         show_menu
@@ -1139,19 +1139,19 @@ check_config() {
 
     local db_env_file
     db_env_file="$(xui_env_file_path)"
-    if [[ -r "$db_env_file" ]] && grep -q '^XUI_DB_TYPE=postgres' "$db_env_file"; then
+    if [[ -r "$db_env_file" ]] && grep -q '^ALREEF_DB_TYPE=postgres' "$db_env_file"; then
         local dsn
-        dsn="$(grep -E '^XUI_DB_DSN=' "$db_env_file" | head -1 | cut -d= -f2-)"
+        dsn="$(grep -E '^ALREEF_DB_DSN=' "$db_env_file" | head -1 | cut -d= -f2-)"
         local dsn_safe
         dsn_safe="$(echo "$dsn" | sed -E 's|(://[^:/@]+:)[^@]+@|\1****@|')"
         echo -e "${green}Database: PostgreSQL — ${dsn_safe}${plain}"
     else
-        echo -e "${green}Database: SQLite (/etc/x-ui/x-ui.db)${plain}"
+        echo -e "${green}Database: SQLite (/etc/alreef/alreef.db)${plain}"
     fi
 
     local existing_webBasePath=$(echo "$info" | grep -Eo 'webBasePath: .+' | awk '{print $2}')
     local existing_port=$(echo "$info" | grep -Eo 'port: .+' | awk '{print $2}')
-    local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+    local existing_cert=$(${xui_folder}/alreef setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
     local URL_lists=(
         "https://api4.ipify.org"
         "https://ipv4.icanhazip.com"
@@ -1236,7 +1236,7 @@ set_port() {
         before_show_menu
     else
         local output
-        output=$(${xui_folder}/x-ui setting -port "${port}" 2>&1)
+        output=$(${xui_folder}/alreef setting -port "${port}" 2>&1)
         echo "${output}"
         # The panel refuses a port one of its own inbounds listens on.
         if ! grep -Fxq "Port set successfully: ${port}" <<< "${output}"; then
@@ -1265,14 +1265,14 @@ start() {
             return 0
         fi
         if [[ $release == "alpine" ]]; then
-            rc-service x-ui start
+            rc-service alreef start
         else
-            systemctl start x-ui
+            systemctl start alreef
         fi
         sleep 2
         check_status
         if [[ $? == 0 ]]; then
-            LOGI "x-ui Started Successfully"
+            LOGI "alreef Started Successfully"
         else
             LOGE "panel Failed to start, Probably because it takes longer than two seconds to start, Please check the log information later"
         fi
@@ -1299,14 +1299,14 @@ stop() {
             return 0
         fi
         if [[ $release == "alpine" ]]; then
-            rc-service x-ui stop
+            rc-service alreef stop
         else
-            systemctl stop x-ui
+            systemctl stop alreef
         fi
         sleep 2
         check_status
         if [[ $? == 1 ]]; then
-            LOGI "x-ui and xray stopped successfully"
+            LOGI "alreef and xray stopped successfully"
         else
             LOGE "Panel stop failed, Probably because the stop time exceeds two seconds, Please check the log information later"
         fi
@@ -1329,7 +1329,7 @@ restart() {
         sleep 2
         check_status
         if [[ $? == 0 ]]; then
-            LOGI "x-ui and xray Restarted successfully"
+            LOGI "alreef and xray Restarted successfully"
         else
             LOGE "Panel restart failed, Please check the log information later"
         fi
@@ -1339,14 +1339,14 @@ restart() {
         return 0
     fi
     if [[ $release == "alpine" ]]; then
-        rc-service x-ui restart
+        rc-service alreef restart
     else
-        systemctl restart x-ui
+        systemctl restart alreef
     fi
     sleep 2
     check_status
     if [[ $? == 0 ]]; then
-        LOGI "x-ui and xray Restarted successfully"
+        LOGI "alreef and xray Restarted successfully"
     else
         LOGE "Panel restart failed, Probably because it takes longer than two seconds to start, Please check the log information later"
     fi
@@ -1370,9 +1370,9 @@ restart_xray() {
         return 0
     fi
     if [[ $release == "alpine" ]]; then
-        rc-service x-ui reload
+        rc-service alreef reload
     else
-        systemctl reload x-ui
+        systemctl reload alreef
     fi
     LOGI "xray-core Restart signal sent successfully, Please check the log information to confirm whether xray restarted successfully"
     sleep 2
@@ -1391,9 +1391,9 @@ status() {
         return 0
     fi
     if [[ $release == "alpine" ]]; then
-        rc-service x-ui status
+        rc-service alreef status
     else
-        systemctl status x-ui -l
+        systemctl status alreef -l
     fi
     if [[ $# == 0 ]]; then
         before_show_menu
@@ -1410,14 +1410,14 @@ enable() {
         return 0
     fi
     if [[ $release == "alpine" ]]; then
-        rc-update add x-ui default
+        rc-update add alreef default
     else
-        systemctl enable x-ui
+        systemctl enable alreef
     fi
     if [[ $? == 0 ]]; then
-        LOGI "x-ui Set to boot automatically on startup successfully"
+        LOGI "alreef Set to boot automatically on startup successfully"
     else
-        LOGE "x-ui Failed to set Autostart"
+        LOGE "alreef Failed to set Autostart"
     fi
 
     if [[ $# == 0 ]]; then
@@ -1435,14 +1435,14 @@ disable() {
         return 0
     fi
     if [[ $release == "alpine" ]]; then
-        rc-update del x-ui
+        rc-update del alreef
     else
-        systemctl disable x-ui
+        systemctl disable alreef
     fi
     if [[ $? == 0 ]]; then
-        LOGI "x-ui Autostart Cancelled successfully"
+        LOGI "alreef Autostart Cancelled successfully"
     else
-        LOGE "x-ui Failed to cancel autostart"
+        LOGE "alreef Failed to cancel autostart"
     fi
 
     if [[ $# == 0 ]]; then
@@ -1461,7 +1461,7 @@ show_log() {
                 show_menu
                 ;;
             1)
-                grep -F 'x-ui[' /var/log/messages
+                grep -F 'alreef[' /var/log/messages
                 if [[ $# == 0 ]]; then
                     before_show_menu
                 fi
@@ -1482,7 +1482,7 @@ show_log() {
                 show_menu
                 ;;
             1)
-                journalctl -u x-ui -e --no-pager -f -p debug
+                journalctl -u alreef -e --no-pager -f -p debug
                 if [[ $# == 0 ]]; then
                     before_show_menu
                 fi
@@ -1532,14 +1532,14 @@ disable_bbr() {
         before_show_menu
     fi
 
-    if [ -f "/etc/sysctl.d/99-bbr-x-ui.conf" ]; then
-        old_settings=$(head -1 /etc/sysctl.d/99-bbr-x-ui.conf | tr -d '#')
+    if [ -f "/etc/sysctl.d/99-bbr-alreef.conf" ]; then
+        old_settings=$(head -1 /etc/sysctl.d/99-bbr-alreef.conf | tr -d '#')
         # sysctl -w already restores the live values, so no `sysctl --system`
         # afterwards — it would re-apply every sysctl file on the host and
         # surface unrelated errors from the distro's own defaults (see issue #5160)
         sysctl -w net.core.default_qdisc="${old_settings%:*}"
         sysctl -w net.ipv4.tcp_congestion_control="${old_settings#*:}"
-        rm /etc/sysctl.d/99-bbr-x-ui.conf
+        rm /etc/sysctl.d/99-bbr-alreef.conf
     else
         # Replace BBR with CUBIC configurations
         if [ -f "/etc/sysctl.conf" ]; then
@@ -1568,7 +1568,7 @@ enable_bbr() {
             echo "#$(sysctl -n net.core.default_qdisc):$(sysctl -n net.ipv4.tcp_congestion_control)"
             echo "net.core.default_qdisc = fq"
             echo "net.ipv4.tcp_congestion_control = bbr"
-        } > "/etc/sysctl.d/99-bbr-x-ui.conf"
+        } > "/etc/sysctl.d/99-bbr-alreef.conf"
         if [ -f "/etc/sysctl.conf" ]; then
             # Backup old settings from sysctl.conf, if any
             sed -i 's/^net.core.default_qdisc/# &/' /etc/sysctl.conf
@@ -1577,7 +1577,7 @@ enable_bbr() {
         # Apply only our config file; `sysctl --system` would re-apply every
         # sysctl file on the host and surface unrelated errors from the distro's
         # own defaults (see issue #5160)
-        sysctl -p /etc/sysctl.d/99-bbr-x-ui.conf
+        sysctl -p /etc/sysctl.d/99-bbr-alreef.conf
     else
         sed -i '/net.core.default_qdisc/d' /etc/sysctl.conf
         sed -i '/net.ipv4.tcp_congestion_control/d' /etc/sysctl.conf
@@ -1606,7 +1606,7 @@ update_shell() {
 }
 
 xui_pid() {
-    ps -ef 2> /dev/null | grep -F "${xui_folder}/x-ui" | grep -v grep | awk 'NR==1 {print $1}'
+    ps -ef 2> /dev/null | grep -F "${xui_folder}/alreef" | grep -v grep | awk 'NR==1 {print $1}'
 }
 
 signal_xui() {
@@ -1621,7 +1621,7 @@ signal_xui() {
 # 0: running, 1: not running, 2: not installed
 check_status() {
     if [[ "${running_in_docker}" == "true" ]]; then
-        if [[ ! -x "${xui_folder}/x-ui" ]]; then
+        if [[ ! -x "${xui_folder}/alreef" ]]; then
             return 2
         fi
         if [[ -n "$(xui_pid)" ]]; then
@@ -1631,19 +1631,19 @@ check_status() {
         fi
     fi
     if [[ $release == "alpine" ]]; then
-        if [[ ! -f /etc/init.d/x-ui ]]; then
+        if [[ ! -f /etc/init.d/alreef ]]; then
             return 2
         fi
-        if [[ $(rc-service x-ui status | grep -F 'status: started' -c) == 1 ]]; then
+        if [[ $(rc-service alreef status | grep -F 'status: started' -c) == 1 ]]; then
             return 0
         else
             return 1
         fi
     else
-        if [[ ! -f ${xui_service}/x-ui.service ]]; then
+        if [[ ! -f ${xui_service}/alreef.service ]]; then
             return 2
         fi
-        temp=$(systemctl show --property=SubState x-ui)
+        temp=$(systemctl show --property=SubState alreef)
         temp=${temp#SubState=}
         if [[ "${temp}" == "running" ]]; then
             return 0
@@ -1655,13 +1655,13 @@ check_status() {
 
 check_enabled() {
     if [[ $release == "alpine" ]]; then
-        if [[ $(rc-update show | grep -F 'x-ui' | grep default -c) == 1 ]]; then
+        if [[ $(rc-update show | grep -F 'alreef' | grep default -c) == 1 ]]; then
             return 0
         else
             return 1
         fi
     else
-        temp=$(systemctl is-enabled x-ui)
+        temp=$(systemctl is-enabled alreef)
         if [[ "${temp}" == "enabled" ]]; then
             return 0
         else
@@ -2154,9 +2154,9 @@ ssl_cert_issue_main() {
 
                     # If the panel currently serves this domain's cert, clear the stored paths
                     # so it stops loading the now-deleted files, then restart.
-                    local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+                    local existing_cert=$(${xui_folder}/alreef setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
                     if [[ "${existing_cert}" == "/root/cert/${domain}/"* ]]; then
-                        ${xui_folder}/x-ui cert -reset
+                        ${xui_folder}/alreef cert -reset
                         LOGI "Cleared panel certificate paths referencing ${domain}; restarting panel."
                         restart
                     fi
@@ -2211,7 +2211,7 @@ ssl_cert_issue_main() {
             fi
             # The panel's configured certificate may live outside /root/cert
             # (e.g. certbot under /etc/letsencrypt) — show it too (#5070).
-            local panel_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+            local panel_cert=$(${xui_folder}/alreef setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
             if [[ -n "${panel_cert}" && "${panel_cert}" != /root/cert/* ]]; then
                 echo -e "Panel certificate (custom path): ${panel_cert}"
                 if [[ -f "${panel_cert}" ]] && command -v openssl > /dev/null 2>&1; then
@@ -2230,7 +2230,7 @@ ssl_cert_issue_main() {
                 read -rp "Certificate file path (fullchain): " webCertFile
                 read -rp "Private key file path: " webKeyFile
                 if [[ -f "${webCertFile}" && -f "${webKeyFile}" ]]; then
-                    ${xui_folder}/x-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
+                    ${xui_folder}/alreef cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
                     echo "Panel certificate paths set:"
                     echo "  - Certificate File: $webCertFile"
                     echo "  - Private Key File: $webKeyFile"
@@ -2254,7 +2254,7 @@ ssl_cert_issue_main() {
                     local webKeyFile="/root/cert/${domain}/privkey.pem"
 
                     if [[ -f "${webCertFile}" && -f "${webKeyFile}" ]]; then
-                        ${xui_folder}/x-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
+                        ${xui_folder}/alreef cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
                         echo "Panel paths set for domain: $domain"
                         echo "  - Certificate File: $webCertFile"
                         echo "  - Private Key File: $webKeyFile"
@@ -2265,7 +2265,7 @@ ssl_cert_issue_main() {
                             ~/.acme.sh/acme.sh --installcert --force -d "${domain}" \
                                 --key-file "${webKeyFile}" \
                                 --fullchain-file "${webCertFile}" \
-                                --reloadcmd "x-ui restart" 2>&1 || true
+                                --reloadcmd "alreef restart" 2>&1 || true
                             echo "Registered acme.sh auto-renewal hook for ${domain}."
                         fi
                         restart
@@ -2302,8 +2302,8 @@ ssl_cert_issue_for_ip() {
     LOGI "Starting automatic SSL certificate generation for server IP..."
     LOGI "Using Let's Encrypt shortlived profile (~6 days validity, auto-renews)"
 
-    local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
-    local existing_port=$(${xui_folder}/x-ui setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
+    local existing_webBasePath=$(${xui_folder}/alreef setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
+    local existing_port=$(${xui_folder}/alreef setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
 
     # Get server IP
     local URL_lists=(
@@ -2424,7 +2424,7 @@ ssl_cert_issue_for_ip() {
     done
 
     # Reload command - restarts panel after renewal
-    local reloadCmd="systemctl restart x-ui 2>/dev/null || rc-service x-ui restart 2>/dev/null"
+    local reloadCmd="systemctl restart alreef 2>/dev/null || rc-service alreef restart 2>/dev/null"
 
     ip_ssl_enable_openrc_cron "$release" || return 1
     if ! ip_ssl_issue_and_install "$HOME/.acme.sh/acme.sh" "$server_ip" "$ipv6_addr" "$WebPort" "$certPath" "$reloadCmd"; then
@@ -2440,11 +2440,11 @@ ssl_cert_issue_for_ip() {
     read -rp "Would you like to set this certificate for the panel? (y/n): " setPanel
     if [[ "$setPanel" == "y" || "$setPanel" == "Y" ]]; then
         if [[ -f "$webCertFile" && -f "$webKeyFile" ]]; then
-            ${xui_folder}/x-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
+            ${xui_folder}/alreef cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
             LOGI "Panel paths set for IP: $server_ip"
             LOGI "  - Certificate File: $webCertFile"
             LOGI "  - Private Key File: $webKeyFile"
-            LOGI "  - Validity: ~6 days (auto-renews via the x-ui IP certificate job)"
+            LOGI "  - Validity: ~6 days (auto-renews via the alreef IP certificate job)"
             echo -e "${green}Access URL: https://${server_ip}:${existing_port}${existing_webBasePath}${plain}"
             if [[ -n "$ipv6_addr" ]]; then
                 echo -e "${green}IPv6 access URL: https://[${ipv6_addr}]:${existing_port}${existing_webBasePath}${plain}"
@@ -2463,8 +2463,8 @@ ssl_cert_issue_for_ip() {
 }
 
 ssl_cert_issue() {
-    local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
-    local existing_port=$(${xui_folder}/x-ui setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
+    local existing_webBasePath=$(${xui_folder}/alreef setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
+    local existing_port=$(${xui_folder}/alreef setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
     # check for acme.sh first
     if ! command -v ~/.acme.sh/acme.sh &> /dev/null; then
         echo "acme.sh could not be found. we will install it"
@@ -2593,24 +2593,24 @@ ssl_cert_issue() {
         LOGI "Using existing certificate, installing certificates..."
     fi
 
-    reloadCmd="x-ui restart"
+    reloadCmd="alreef restart"
 
-    LOGI "Default --reloadcmd for ACME is: ${yellow}x-ui restart"
+    LOGI "Default --reloadcmd for ACME is: ${yellow}alreef restart"
     LOGI "This command will run on every certificate issue and renew."
     read -rp "Would you like to modify --reloadcmd for ACME? (y/n): " setReloadcmd
     if [[ "$setReloadcmd" == "y" || "$setReloadcmd" == "Y" ]]; then
-        echo -e "\n${green}\t1.${plain} Preset: systemctl reload nginx ; x-ui restart"
+        echo -e "\n${green}\t1.${plain} Preset: systemctl reload nginx ; alreef restart"
         echo -e "${green}\t2.${plain} Input your own command"
         echo -e "${green}\t0.${plain} Keep default reloadcmd"
         read -rp "Choose an option: " choice
         case "$choice" in
             1)
-                LOGI "Reloadcmd is: systemctl reload nginx ; x-ui restart"
-                reloadCmd="systemctl reload nginx ; x-ui restart"
+                LOGI "Reloadcmd is: systemctl reload nginx ; alreef restart"
+                reloadCmd="systemctl reload nginx ; alreef restart"
                 ;;
             2)
-                LOGD "It's recommended to put x-ui restart at the end, so it won't raise an error if other services fails"
-                read -rp "Please enter your reloadcmd (example: systemctl reload nginx ; x-ui restart): " reloadCmd
+                LOGD "It's recommended to put alreef restart at the end, so it won't raise an error if other services fails"
+                read -rp "Please enter your reloadcmd (example: systemctl reload nginx ; alreef restart): " reloadCmd
                 LOGI "Your reloadcmd is: ${reloadCmd}"
                 ;;
             *)
@@ -2664,7 +2664,7 @@ ssl_cert_issue() {
         local webKeyFile="/root/cert/${domain}/privkey.pem"
 
         if [[ -f "$webCertFile" && -f "$webKeyFile" ]]; then
-            ${xui_folder}/x-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
+            ${xui_folder}/alreef cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
             LOGI "Panel paths set for domain: $domain"
             LOGI "  - Certificate File: $webCertFile"
             LOGI "  - Private Key File: $webKeyFile"
@@ -2679,8 +2679,8 @@ ssl_cert_issue() {
 }
 
 ssl_cert_issue_CF() {
-    local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
-    local existing_port=$(${xui_folder}/x-ui setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
+    local existing_webBasePath=$(${xui_folder}/alreef setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
+    local existing_port=$(${xui_folder}/alreef setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
     LOGI "****** Instructions for Use ******"
     LOGI "Follow the steps below to complete the process:"
     LOGI "1. A Cloudflare API Token (recommended, scoped to Zone:DNS:Edit) or the Global API Key + registered email."
@@ -2758,24 +2758,24 @@ ssl_cert_issue_CF() {
             exit 1
         fi
 
-        reloadCmd="x-ui restart"
+        reloadCmd="alreef restart"
 
-        LOGI "Default --reloadcmd for ACME is: ${yellow}x-ui restart"
+        LOGI "Default --reloadcmd for ACME is: ${yellow}alreef restart"
         LOGI "This command will run on every certificate issue and renew."
         read -rp "Would you like to modify --reloadcmd for ACME? (y/n): " setReloadcmd
         if [[ "$setReloadcmd" == "y" || "$setReloadcmd" == "Y" ]]; then
-            echo -e "\n${green}\t1.${plain} Preset: systemctl reload nginx ; x-ui restart"
+            echo -e "\n${green}\t1.${plain} Preset: systemctl reload nginx ; alreef restart"
             echo -e "${green}\t2.${plain} Input your own command"
             echo -e "${green}\t0.${plain} Keep default reloadcmd"
             read -rp "Choose an option: " choice
             case "$choice" in
                 1)
-                    LOGI "Reloadcmd is: systemctl reload nginx ; x-ui restart"
-                    reloadCmd="systemctl reload nginx ; x-ui restart"
+                    LOGI "Reloadcmd is: systemctl reload nginx ; alreef restart"
+                    reloadCmd="systemctl reload nginx ; alreef restart"
                     ;;
                 2)
-                    LOGD "It's recommended to put x-ui restart at the end, so it won't raise an error if other services fails"
-                    read -rp "Please enter your reloadcmd (example: systemctl reload nginx ; x-ui restart): " reloadCmd
+                    LOGD "It's recommended to put alreef restart at the end, so it won't raise an error if other services fails"
+                    read -rp "Please enter your reloadcmd (example: systemctl reload nginx ; alreef restart): " reloadCmd
                     LOGI "Your reloadcmd is: ${reloadCmd}"
                     ;;
                 *)
@@ -2813,7 +2813,7 @@ ssl_cert_issue_CF() {
             local webKeyFile="${certPath}/privkey.pem"
 
             if [[ -f "$webCertFile" && -f "$webKeyFile" ]]; then
-                ${xui_folder}/x-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
+                ${xui_folder}/alreef cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
                 LOGI "Panel paths set for domain: $CF_Domain"
                 LOGI "  - Certificate File: $webCertFile"
                 LOGI "  - Private Key File: $webKeyFile"
@@ -3020,7 +3020,7 @@ iplimit_main() {
             fi
             read -rp "Please enter new Ban Duration in Minutes [default 30]: " NUM
             if [[ $NUM =~ ^[0-9]+$ ]]; then
-                create_iplimit_jails "$NUM" && fail2ban-client reload 3x-ipl
+                create_iplimit_jails "$NUM" && fail2ban-client reload alreef-ipl
             else
                 echo -e "${red}${NUM} is not a number! Please, try again.${plain}"
             fi
@@ -3029,7 +3029,7 @@ iplimit_main() {
         3)
             confirm "Proceed with Unbanning everyone from IP Limit jail?" "y"
             if [[ $? == 0 ]]; then
-                fail2ban-client reload --restart --unban 3x-ipl
+                fail2ban-client reload --restart --unban alreef-ipl
                 truncate -s 0 "${iplimit_banned_log_path}"
                 echo -e "${green}All users Unbanned successfully.${plain}"
                 iplimit_main
@@ -3046,7 +3046,7 @@ iplimit_main() {
             read -rp "Enter the IP address you want to ban: " ban_ip
             ip_validation
             if [[ $ban_ip =~ $ipv4_regex || $ban_ip =~ $ipv6_regex ]]; then
-                fail2ban-client set 3x-ipl banip "$ban_ip"
+                fail2ban-client set alreef-ipl banip "$ban_ip"
                 echo -e "${green}IP Address ${ban_ip} has been banned successfully.${plain}"
             else
                 echo -e "${red}Invalid IP address format! Please try again.${plain}"
@@ -3057,7 +3057,7 @@ iplimit_main() {
             read -rp "Enter the IP address you want to unban: " unban_ip
             ip_validation
             if [[ $unban_ip =~ $ipv4_regex || $unban_ip =~ $ipv6_regex ]]; then
-                fail2ban-client set 3x-ipl unbanip "$unban_ip"
+                fail2ban-client set alreef-ipl unbanip "$unban_ip"
                 echo -e "${green}IP Address ${unban_ip} has been unbanned successfully.${plain}"
             else
                 echo -e "${red}Invalid IP address format! Please try again.${plain}"
@@ -3099,8 +3099,8 @@ read_fail2ban_preference() {
             # shellcheck disable=SC1090
             source "$envfile" || return 1
         fi
-        if [[ ${XUI_ENABLE_FAIL2BAN+x} ]]; then
-            if [[ "$XUI_ENABLE_FAIL2BAN" == "true" ]]; then
+        if [[ ${ALREEF_ENABLE_FAIL2BAN+x} ]]; then
+            if [[ "$ALREEF_ENABLE_FAIL2BAN" == "true" ]]; then
                 printf 'true\n'
             else
                 printf 'false\n'
@@ -3119,21 +3119,21 @@ persist_fail2ban_preference() {
     temp=$(mktemp "${envfile}.XXXXXX") || return 1
     if [[ -e "$envfile" ]] && ! {
         cp -p -- "$envfile" "$temp" &&
-            awk '!/^[[:space:]]*(export[[:space:]]+)?XUI_ENABLE_FAIL2BAN=/' "$envfile" > "$temp"
+            awk '!/^[[:space:]]*(export[[:space:]]+)?ALREEF_ENABLE_FAIL2BAN=/' "$envfile" > "$temp"
     }; then
         rm -f -- "$temp"
         return 1
     fi
-    if ! printf 'XUI_ENABLE_FAIL2BAN=%s\n' "$choice" >> "$temp" || ! mv -f -- "$temp" "$envfile"; then
+    if ! printf 'ALREEF_ENABLE_FAIL2BAN=%s\n' "$choice" >> "$temp" || ! mv -f -- "$temp" "$envfile"; then
         rm -f -- "$temp"
         return 1
     fi
 }
 
 iplimit_jail_configured() {
-    [[ -f /etc/fail2ban/jail.d/3x-ipl.conf ]] ||
-        grep -Eq '^[[:space:]]*\[3x-ipl\]' /etc/fail2ban/jail.conf /etc/fail2ban/jail.local 2>/dev/null ||
-        fail2ban-client status 3x-ipl > /dev/null 2>&1
+    [[ -f /etc/fail2ban/jail.d/alreef-ipl.conf ]] ||
+        grep -Eq '^[[:space:]]*\[alreef-ipl\]' /etc/fail2ban/jail.conf /etc/fail2ban/jail.local 2>/dev/null ||
+        fail2ban-client status alreef-ipl > /dev/null 2>&1
 }
 
 setup_fail2ban_for_lifecycle() {
@@ -3160,10 +3160,10 @@ setup_fail2ban_for_lifecycle() {
     fi
     if command -v fail2ban-client > /dev/null 2>&1 && iplimit_jail_configured; then
         ensure_iplimit_ban_tools || return 1
-        fail2ban-client status 3x-ipl > /dev/null 2>&1 || start_iplimit_jail
+        fail2ban-client status alreef-ipl > /dev/null 2>&1 || start_iplimit_jail
         return
     fi
-    XUI_ENABLE_FAIL2BAN=true setup_fail2ban_iplimit
+    ALREEF_ENABLE_FAIL2BAN=true setup_fail2ban_iplimit
 }
 
 setup_fail2ban_iplimit() {
@@ -3176,7 +3176,7 @@ setup_fail2ban_iplimit() {
         # minimal server images (Debian 12+, Ubuntu 24+, fresh RHEL-family).
         # Without `nft` in PATH the default sshd jail fails to ban with
         #   stderr: '/bin/sh: 1: nft: not found'
-        # even though our own 3x-ipl jail uses iptables. Bundling the binary
+        # even though our own alreef-ipl jail uses iptables. Bundling the binary
         # at install time prevents that confusing log spam for new installs.
         case "${release}" in
             ubuntu)
@@ -3275,7 +3275,7 @@ setup_fail2ban_iplimit() {
 
 configure_default_sshd_backend() {
     local config_dir="$1" auth_log="$2" jail_file
-    local override="$config_dir/jail.d/3x-ipl-backend.conf"
+    local override="$config_dir/jail.d/alreef-ipl-backend.conf"
     [[ ( "$release" == "debian" && ${os_version:-0} -ge 12 ) || ( "$release" == "ubuntu" && ${os_version:-0} -ge 2200 ) ]] || return 0
     [[ ! -e "$auth_log" && ! -e "$override" && ! -L "$override" && ! -e "$config_dir/paths-overrides.local" ]] || return 0
 
@@ -3307,7 +3307,7 @@ configure_default_sshd_backend() {
 
 start_iplimit_jail() {
     if fail2ban-client ping > /dev/null 2>&1; then
-        fail2ban-client reload --if-exists 3x-ipl || return 1
+        fail2ban-client reload --if-exists alreef-ipl || return 1
     else
         configure_default_sshd_backend /etc/fail2ban /var/log/auth.log || return 1
         if [[ $release == "alpine" ]]; then
@@ -3316,7 +3316,7 @@ start_iplimit_jail() {
             systemctl start fail2ban && systemctl enable fail2ban || return 1
         fi
     fi
-    fail2ban-client status 3x-ipl > /dev/null 2>&1
+    fail2ban-client status alreef-ipl > /dev/null 2>&1
 }
 
 apply_iplimit_preference() {
@@ -3325,7 +3325,7 @@ apply_iplimit_preference() {
         LOGE "Could not save the IP Limit preference."
         return 1
     }
-    export XUI_ENABLE_FAIL2BAN="$choice"
+    export ALREEF_ENABLE_FAIL2BAN="$choice"
 }
 
 install_iplimit() {
@@ -3341,19 +3341,19 @@ iplimit_can_uninstall() {
     local status dump jails
     status=$(LC_ALL=C fail2ban-client status 2>/dev/null) || return 1
     jails=$(sed -nE 's/^.*Jail list:[[:space:]]*//p' <<< "$status")
-    [[ "$jails" == "3x-ipl" ]] || return 1
+    [[ "$jails" == "alreef-ipl" ]] || return 1
     dump=$(LC_ALL=C fail2ban-client -d 2>/dev/null) || return 1
     jails=$(grep -E "^\[['\"]add['\"]," <<< "$dump")
     # Require a known dump containing only the managed jail before removing the package.
-    [[ "$jails" == "['add', '3x-ipl', "* && "$jails" != *$'\n'* ]]
+    [[ "$jails" == "['add', 'alreef-ipl', "* && "$jails" != *$'\n'* ]]
 }
 
 remove_iplimit_jail() {
-    if fail2ban-client status 3x-ipl > /dev/null 2>&1; then
-        fail2ban-client stop 3x-ipl || return 1
+    if fail2ban-client status alreef-ipl > /dev/null 2>&1; then
+        fail2ban-client stop alreef-ipl || return 1
     fi
     iplimit_remove_conflicts || return 1
-    rm -f -- /etc/fail2ban/filter.d/3x-ipl.conf /etc/fail2ban/action.d/3x-ipl.conf /etc/fail2ban/jail.d/3x-ipl.conf
+    rm -f -- /etc/fail2ban/filter.d/alreef-ipl.conf /etc/fail2ban/action.d/alreef-ipl.conf /etc/fail2ban/jail.d/alreef-ipl.conf
 }
 
 remove_iplimit() {
@@ -3418,7 +3418,7 @@ show_banlog() {
 
     if [[ -f "$system_log" ]]; then
         echo -e "${green}Recent system ban activities from fail2ban.log:${plain}"
-        grep "3x-ipl" "$system_log" | grep -E "Ban|Unban" | tail -n 10 || echo -e "${yellow}No recent system ban activities found${plain}"
+        grep "alreef-ipl" "$system_log" | grep -E "Ban|Unban" | tail -n 10 || echo -e "${yellow}No recent system ban activities found${plain}"
         echo ""
     fi
 
@@ -3434,14 +3434,14 @@ show_banlog() {
     fi
 
     echo -e "\n${green}Current jail status:${plain}"
-    fail2ban-client status 3x-ipl || echo -e "${yellow}Unable to get jail status${plain}"
+    fail2ban-client status alreef-ipl || echo -e "${yellow}Unable to get jail status${plain}"
 }
 
 iplimit_ban_tools_present() {
     command -v iptables > /dev/null 2>&1 && command -v ip6tables > /dev/null 2>&1
 }
 
-# The 3x-ipl action bans with iptables and ip6tables, which Debian and Ubuntu do not
+# The alreef-ipl action bans with iptables and ip6tables, which Debian and Ubuntu do not
 # install with fail2ban; without them a ban is listed by fail2ban and never applied.
 ensure_iplimit_ban_tools() {
     iplimit_ban_tools_present && return 0
@@ -3459,8 +3459,8 @@ ensure_iplimit_ban_tools() {
         return 1
     fi
     # Bans recorded while the tools were missing get their rules when the jail restarts.
-    if fail2ban-client status 3x-ipl > /dev/null 2>&1; then
-        fail2ban-client restart 3x-ipl > /dev/null || return 1
+    if fail2ban-client status alreef-ipl > /dev/null 2>&1; then
+        fail2ban-client restart alreef-ipl > /dev/null || return 1
     fi
 }
 
@@ -3470,19 +3470,19 @@ create_iplimit_jails() {
 
     ensure_iplimit_ban_tools || return 1
 
-    cat << EOF > /etc/fail2ban/jail.d/3x-ipl.conf || return 1
-[3x-ipl]
+    cat << EOF > /etc/fail2ban/jail.d/alreef-ipl.conf || return 1
+[alreef-ipl]
 enabled=true
 backend=auto
-filter=3x-ipl
-action=3x-ipl
+filter=alreef-ipl
+action=alreef-ipl
 logpath=${iplimit_log_path}
 maxretry=1
 findtime=32
 bantime=${bantime}m
 EOF
 
-    cat << EOF > /etc/fail2ban/filter.d/3x-ipl.conf || return 1
+    cat << EOF > /etc/fail2ban/filter.d/alreef-ipl.conf || return 1
 [Definition]
 datepattern = ^%%Y/%%m/%%d %%H:%%M:%%S
 failregex   = \[LIMIT_IP\]\s*Email\s*=\s*<F-USER>.+</F-USER>\s*\|\|\s*Disconnecting OLD IP\s*=\s*<ADDR>\s*\|\|\s*Timestamp\s*=\s*\d+
@@ -3497,11 +3497,11 @@ EOF
     ssh_ports=$(grep -oP '^[[:space:]]*Port[[:space:]]+\K[0-9]+' /etc/ssh/sshd_config 2>/dev/null | paste -sd, -)
     [[ -z "${ssh_ports}" ]] && ssh_ports="22"
     local panel_port
-    panel_port=$(${xui_folder}/x-ui setting -show true 2>/dev/null | grep -Eo 'port: .+' | awk '{print $2}')
+    panel_port=$(${xui_folder}/alreef setting -show true 2>/dev/null | grep -Eo 'port: .+' | awk '{print $2}')
     local exempt_ports="${ssh_ports}"
     [[ -n "${panel_port}" ]] && exempt_ports="${exempt_ports},${panel_port}"
 
-    cat << EOF > /etc/fail2ban/action.d/3x-ipl.conf || return 1
+    cat << EOF > /etc/fail2ban/action.d/alreef-ipl.conf || return 1
 [INCLUDES]
 before = iptables-allports.conf
 
@@ -3541,14 +3541,14 @@ iplimit_remove_conflicts() {
 
     local file temp
     for file in "${jail_files[@]}"; do
-        [[ -f "$file" ]] && grep -Eq '^[[:space:]]*\[3x-ipl\]' "$file" || continue
+        [[ -f "$file" ]] && grep -Eq '^[[:space:]]*\[alreef-ipl\]' "$file" || continue
         if [[ -L "$file" ]]; then
             file=$(readlink -f -- "$file") || return 1
         fi
         temp=$(mktemp "${file}.XXXXXX") || return 1
         if ! {
             cp -p -- "$file" "$temp" &&
-                awk '/^[[:space:]]*\[/ { managed = ($0 ~ /^[[:space:]]*\[3x-ipl\]/) } !managed' "$file" > "$temp" &&
+                awk '/^[[:space:]]*\[/ { managed = ($0 ~ /^[[:space:]]*\[alreef-ipl\]/) } !managed' "$file" > "$temp" &&
                 mv -f -- "$temp" "$file"
         }; then
             rm -f -- "$temp"
@@ -3589,11 +3589,11 @@ SSH_port_forwarding() {
         done
     fi
 
-    local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
-    local existing_port=$(${xui_folder}/x-ui setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
-    local existing_listenIP=$(${xui_folder}/x-ui setting -getListen true | grep -Eo 'listenIP: .+' | awk '{print $2}')
-    local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep -Eo 'cert: .+' | awk '{print $2}')
-    local existing_key=$(${xui_folder}/x-ui setting -getCert true | grep -Eo 'key: .+' | awk '{print $2}')
+    local existing_webBasePath=$(${xui_folder}/alreef setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
+    local existing_port=$(${xui_folder}/alreef setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
+    local existing_listenIP=$(${xui_folder}/alreef setting -getListen true | grep -Eo 'listenIP: .+' | awk '{print $2}')
+    local existing_cert=$(${xui_folder}/alreef setting -getCert true | grep -Eo 'cert: .+' | awk '{print $2}')
+    local existing_key=$(${xui_folder}/alreef setting -getCert true | grep -Eo 'key: .+' | awk '{print $2}')
 
     local config_listenIP=""
     local listen_choice=""
@@ -3634,7 +3634,7 @@ SSH_port_forwarding() {
                 config_listenIP="127.0.0.1"
                 [[ "$listen_choice" == "2" ]] && read -rp "Enter custom IP to listen on: " config_listenIP
 
-                ${xui_folder}/x-ui setting -listenIP "${config_listenIP}" > /dev/null 2>&1
+                ${xui_folder}/alreef setting -listenIP "${config_listenIP}" > /dev/null 2>&1
                 echo -e "${green}listen IP has been set to ${config_listenIP}.${plain}"
                 echo -e "\n${green}SSH Port Forwarding Configuration:${plain}"
                 echo -e "Standard SSH command:"
@@ -3651,7 +3651,7 @@ SSH_port_forwarding() {
             ;;
         2)
             local cleared
-            cleared=$(${xui_folder}/x-ui setting -listenIP 0.0.0.0 2>&1)
+            cleared=$(${xui_folder}/alreef setting -listenIP 0.0.0.0 2>&1)
             # Listening on every address is refused when an inbound holds the panel's port on one.
             if grep -Fxq "listen 0.0.0.0 set successfully" <<< "${cleared}"; then
                 echo -e "${green}Listen IP has been cleared.${plain}"
@@ -3671,7 +3671,7 @@ SSH_port_forwarding() {
     esac
 }
 
-# PostgreSQL service management (for panels configured with XUI_DB_TYPE=postgres).
+# PostgreSQL service management (for panels configured with ALREEF_DB_TYPE=postgres).
 
 postgresql_installed() {
     command -v pg_lsclusters > /dev/null 2>&1 || command -v psql > /dev/null 2>&1 || command -v postgres > /dev/null 2>&1
@@ -4083,7 +4083,7 @@ pg_client_major() {
 # major version is at least $1 (e.g. 17); with no argument any installed version
 # is accepted. Falls back to the official PostgreSQL package repository when the
 # distribution one is too old. Restoring a panel backup made by a newer pg_dump
-# needs this:   x-ui pgclient <major>
+# needs this:   alreef pgclient <major>
 pg_upgrade_client() {
     local want="$1" have
     if [[ -n "$want" && ! "$want" =~ ^[0-9]+$ ]]; then
@@ -4171,16 +4171,16 @@ pg_upgrade_client() {
     return 0
 }
 
-# Writes XUI_DB_TYPE/XUI_DB_DSN into the service env file, preserving other entries.
+# Writes ALREEF_DB_TYPE/ALREEF_DB_DSN into the service env file, preserving other entries.
 pg_write_env() {
     local dsn="$1" envfile
     envfile="$(xui_env_file_path)"
     install -d -m 755 "$(dirname "$envfile")"
     touch "$envfile"
-    sed -i '/^XUI_DB_TYPE=/d; /^XUI_DB_DSN=/d' "$envfile"
+    sed -i '/^ALREEF_DB_TYPE=/d; /^ALREEF_DB_DSN=/d' "$envfile"
     {
-        echo "XUI_DB_TYPE=postgres"
-        echo "XUI_DB_DSN=${dsn}"
+        echo "ALREEF_DB_TYPE=postgres"
+        echo "ALREEF_DB_DSN=${dsn}"
     } >> "$envfile"
     chmod 600 "$envfile"
 }
@@ -4207,8 +4207,8 @@ pg_install_server_action() {
 
 # Copies the current SQLite data into PostgreSQL, then switches the panel over.
 migrate_to_postgres() {
-    if [[ ! -x "${xui_folder}/x-ui" ]]; then
-        LOGE "x-ui is not installed."
+    if [[ ! -x "${xui_folder}/alreef" ]]; then
+        LOGE "alreef is not installed."
         return 1
     fi
     echo ""
@@ -4253,14 +4253,14 @@ migrate_to_postgres() {
 
     echo ""
     LOGI "Migrating data into PostgreSQL..."
-    if ! ${xui_folder}/x-ui migrate-db --dsn "$dsn"; then
+    if ! ${xui_folder}/alreef migrate-db --dsn "$dsn"; then
         LOGE "Migration failed. The panel was NOT switched to PostgreSQL."
         start 0 > /dev/null 2>&1
         return 1
     fi
 
     pg_write_env "$dsn"
-    LOGI "Wrote database settings to $(xui_env_file_path) (XUI_DB_TYPE=postgres)."
+    LOGI "Wrote database settings to $(xui_env_file_path) (ALREEF_DB_TYPE=postgres)."
     LOGI "Restarting panel on PostgreSQL..."
     restart 0
     sleep 1
@@ -4337,30 +4337,30 @@ postgresql_menu() {
 }
 
 # Convert between the panel's SQLite database and a portable .dump (SQL text)
-# file using the bundled x-ui binary. With no arguments it dumps the installed
+# file using the bundled alreef binary. With no arguments it dumps the installed
 # panel database; an optional second argument overrides the output path.
-#   x-ui migrateDB [file.db|file.dump] [output]
+#   alreef migrateDB [file.db|file.dump] [output]
 migrate_db() {
     local input="$1" output="$2"
-    local default_db="/etc/x-ui/x-ui.db"
-    local bin="${xui_folder}/x-ui"
+    local default_db="/etc/alreef/alreef.db"
+    local bin="${xui_folder}/alreef"
 
     [[ -z "$input" ]] && input="$default_db"
 
     if [[ ! -x "$bin" ]]; then
-        LOGE "x-ui binary not found at ${bin}. Is the panel installed?"
+        LOGE "alreef binary not found at ${bin}. Is the panel installed?"
         return 1
     fi
 
     if ! "$bin" migrate-db -h 2>&1 | grep -q -- '-dump'; then
-        LOGE "This x-ui build does not support .db <-> .dump conversion yet."
-        LOGE "Update the panel first (x-ui update) to a version with 'migrate-db --dump/--restore'."
+        LOGE "This alreef build does not support .db <-> .dump conversion yet."
+        LOGE "Update the panel first (alreef update) to a version with 'migrate-db --dump/--restore'."
         return 1
     fi
 
     if [[ ! -f "$input" ]]; then
         LOGE "Input file not found: ${input}"
-        echo -e "Usage: ${green}x-ui migrateDB [file.db|file.dump] [output]${plain}"
+        echo -e "Usage: ${green}alreef migrateDB [file.db|file.dump] [output]${plain}"
         return 1
     fi
 
@@ -4397,8 +4397,8 @@ migrate_db() {
     else
         [[ -z "$output" ]] && output="${input%.*}.db"
         if [[ "$output" == "$default_db" ]] && check_status > /dev/null 2>&1; then
-            LOGE "Refusing to restore into the live database (${default_db}) while x-ui is running."
-            LOGE "Stop the panel first (x-ui stop) or choose a different output path."
+            LOGE "Refusing to restore into the live database (${default_db}) while alreef is running."
+            LOGE "Stop the panel first (alreef stop) or choose a different output path."
             return 1
         fi
         if [[ -f "$output" ]]; then
@@ -4420,7 +4420,7 @@ migrate_db() {
 # Interactive wrapper around migrate_db for the menu: prompts for the paths and
 # lets migrate_db auto-detect the direction.
 migrate_db_prompt() {
-    local default_db="/etc/x-ui/x-ui.db"
+    local default_db="/etc/alreef/alreef.db"
     local input output
     echo -e "Convert between a SQLite ${green}.db${plain} and a portable ${green}.dump${plain} (direction auto-detected)."
     read -rp "Input file [${default_db}]: " input
@@ -4431,27 +4431,27 @@ migrate_db_prompt() {
 
 show_usage() {
     echo -e "┌────────────────────────────────────────────────────────────────┐
-│  ${blue}x-ui control menu usages (subcommands):${plain}                       │
+│  ${blue}alreef control menu usages (subcommands):${plain}                       │
 │                                                                │
-│  ${blue}x-ui${plain}                       - Admin Management Script          │
-│  ${blue}x-ui start${plain}                 - Start                            │
-│  ${blue}x-ui stop${plain}                  - Stop                             │
-│  ${blue}x-ui restart${plain}               - Restart                          │
-|  ${blue}x-ui restart-xray${plain}          - Restart Xray                     │
-│  ${blue}x-ui status${plain}                - Current Status                   │
-│  ${blue}x-ui settings${plain}              - Current Settings                 │
-│  ${blue}x-ui enable${plain}                - Enable Autostart on OS Startup   │
-│  ${blue}x-ui disable${plain}               - Disable Autostart on OS Startup  │
-│  ${blue}x-ui log${plain}                   - Check logs                       │
-│  ${blue}x-ui banlog${plain}                - Check Fail2ban ban logs          │
-│  ${blue}x-ui update${plain}                - Update                           │
-│  ${blue}x-ui update-dev${plain}            - Update to Dev channel (latest)   │
-│  ${blue}x-ui update-all-geofiles${plain}   - Update all geo files             │
-│  ${blue}x-ui migrateDB [file]${plain}      - Convert .db <-> .dump (SQLite)   │
-│  ${blue}x-ui pgclient [ver]${plain}        - Upgrade pg_dump/pg_restore tools │
-│  ${blue}x-ui legacy${plain}                - Legacy version                   │
-│  ${blue}x-ui install${plain}               - Install                          │
-│  ${blue}x-ui uninstall${plain}             - Uninstall                        │
+│  ${blue}alreef${plain}                       - Admin Management Script          │
+│  ${blue}alreef start${plain}                 - Start                            │
+│  ${blue}alreef stop${plain}                  - Stop                             │
+│  ${blue}alreef restart${plain}               - Restart                          │
+|  ${blue}alreef restart-xray${plain}          - Restart Xray                     │
+│  ${blue}alreef status${plain}                - Current Status                   │
+│  ${blue}alreef settings${plain}              - Current Settings                 │
+│  ${blue}alreef enable${plain}                - Enable Autostart on OS Startup   │
+│  ${blue}alreef disable${plain}               - Disable Autostart on OS Startup  │
+│  ${blue}alreef log${plain}                   - Check logs                       │
+│  ${blue}alreef banlog${plain}                - Check Fail2ban ban logs          │
+│  ${blue}alreef update${plain}                - Update                           │
+│  ${blue}alreef update-dev${plain}            - Update to Dev channel (latest)   │
+│  ${blue}alreef update-all-geofiles${plain}   - Update all geo files             │
+│  ${blue}alreef migrateDB [file]${plain}      - Convert .db <-> .dump (SQLite)   │
+│  ${blue}alreef pgclient [ver]${plain}        - Upgrade pg_dump/pg_restore tools │
+│  ${blue}alreef legacy${plain}                - Legacy version                   │
+│  ${blue}alreef install${plain}               - Install                          │
+│  ${blue}alreef uninstall${plain}             - Uninstall                        │
 └────────────────────────────────────────────────────────────────┘"
 }
 

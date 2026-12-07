@@ -140,11 +140,11 @@ func geofileTestEnv(t *testing.T, entries map[string]geofileEntry) string {
 	t.Helper()
 
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("ALREEF_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "alreef.db"))
 
 	binFolder := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", binFolder)
+	t.Setenv("ALREEF_BIN_FOLDER", binFolder)
 
 	originalAllowlist := geofileAllowlist
 	geofileAllowlist = entries

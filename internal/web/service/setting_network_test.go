@@ -15,7 +15,7 @@ import (
 )
 
 func TestNetworkTrafficSettingsPersistAndRejectInvalidChanges(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "x-ui.db")
+	path := filepath.Join(t.TempDir(), "alreef.db")
 	dbtest.InitDB(t, path)
 	s := &SettingService{}
 	settings, err := s.GetAllSetting()

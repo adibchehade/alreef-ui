@@ -10,10 +10,10 @@
       "program": "${workspaceFolder}",
       "cwd": "${workspaceFolder}",
       "env": {
-        "XUI_DEBUG": "true",
-        "XUI_DB_FOLDER": "x-ui",
-        "XUI_LOG_FOLDER": "x-ui",
-        "XUI_BIN_FOLDER": "x-ui"
+        "ALREEF_DEBUG": "true",
+        "ALREEF_DB_FOLDER": "alreef",
+        "ALREEF_LOG_FOLDER": "alreef",
+        "ALREEF_BIN_FOLDER": "alreef"
       },
       "console": "integratedTerminal"
     },
@@ -25,19 +25,19 @@
       "program": "${workspaceFolder}",
       "cwd": "${workspaceFolder}",
       "env": {
-        "XUI_DEBUG": "true",
-        "XUI_LOG_FOLDER": "x-ui",
-        "XUI_BIN_FOLDER": "x-ui",
-        "XUI_DB_TYPE": "postgres",
-        "XUI_DB_DSN": "postgres://xui:xuipass@127.0.0.1:5432/xui?sslmode=disable"
+        "ALREEF_DEBUG": "true",
+        "ALREEF_LOG_FOLDER": "alreef",
+        "ALREEF_BIN_FOLDER": "alreef",
+        "ALREEF_DB_TYPE": "postgres",
+        "ALREEF_DB_DSN": "postgres://xui:xuipass@127.0.0.1:5432/xui?sslmode=disable"
       },
       "windows": {
         "env": {
-          "XUI_DEBUG": "true",
-          "XUI_LOG_FOLDER": "x-ui",
-          "XUI_BIN_FOLDER": "x-ui",
-          "XUI_DB_TYPE": "postgres",
-          "XUI_DB_DSN": "postgres://xui:xuipass@127.0.0.1:5432/xui?sslmode=disable",
+          "ALREEF_DEBUG": "true",
+          "ALREEF_LOG_FOLDER": "alreef",
+          "ALREEF_BIN_FOLDER": "alreef",
+          "ALREEF_DB_TYPE": "postgres",
+          "ALREEF_DB_DSN": "postgres://xui:xuipass@127.0.0.1:5432/xui?sslmode=disable",
           "PATH": "C:\\Program Files\\PostgreSQL\\18\\bin;${env:PATH}"
         }
       },

@@ -37,7 +37,7 @@ func newInboundInfoTestRouter(t *testing.T, middleware ...gin.HandlerFunc) *gin.
 		t.Fatal(err)
 	}
 	t.Cleanup(cleanup)
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "alreef.db"))
 	router := gin.New()
 	router.Use(middleware...)
 	router.Use(sessions.Sessions("alreef-ui", cookie.NewStore([]byte("inbound-info-test-secret"))))
@@ -198,7 +198,7 @@ func TestInboundInfoReturnsOnlyTheDisplayedClient(t *testing.T) {
 func TestInboundInfoPagesAndExportPreserveTunnelPeerOrder(t *testing.T) {
 	router := newInboundInfoTestRouter(t)
 	sizes := []int{103}
-	if os.Getenv("XUI_SCALE_TEST") != "" {
+	if os.Getenv("ALREEF_SCALE_TEST") != "" {
 		sizes = append(sizes, 1000, 10000, 50000)
 	}
 	for _, protocol := range []model.Protocol{model.WireGuard, model.AmneziaWG} {
@@ -226,7 +226,7 @@ func TestInboundInfoPagesAndExportPreserveTunnelPeerOrder(t *testing.T) {
 				if n := checkInboundPeerPage(t, page, 50); n != 50 {
 					t.Fatalf("second page returned %d peers", n)
 				}
-				if os.Getenv("XUI_SCALE_TEST") != "" {
+				if os.Getenv("ALREEF_SCALE_TEST") != "" {
 					full := getInboundInfoTestResponse(router, "get/"+id)
 					t.Logf("raw HTTP bodies with %d peers: info page %d bytes, full inbound %d bytes", size, out.Body.Len(), full.Body.Len())
 				}

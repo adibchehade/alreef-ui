@@ -136,8 +136,8 @@ per node.
   is inherent to the design and not a finding.
 - In the other direction, a master holds only `node-sync` or `node-admin`
   authority on a node; see section 3.
-- Node bearer tokens are encrypted at rest when `XUI_NODE_TOKEN_KEY` or
-  `XUI_NODE_TOKEN_KEY_FILE` is set.
+- Node bearer tokens are encrypted at rest when `ALREEF_NODE_TOKEN_KEY` or
+  `ALREEF_NODE_TOKEN_KEY_FILE` is set.
 
 ### 5. Proxy clients and raw proxy traffic
 
@@ -206,7 +206,7 @@ or the admin's browser as something other than data.
 
 ## How to exercise it
 
-- Checkout at `/src`. The panel binary is `/usr/local/bin/x-ui` (built with
+- Checkout at `/src`. The panel binary is `/usr/local/bin/alreef` (built with
   `-N -l`), Xray-core is `/usr/local/bin/xray` (the release build the panel
   runs), and the sidecars and geo files are in `/src/build/bin`.
   `/usr/local/bin/xray-e2e` is the core built from the `go.mod` pin, which
@@ -221,7 +221,7 @@ or the admin's browser as something other than data.
   `internal/web/controller/api_auth_test.go` show how to drive the real
   router with a token.
 - Master + node end to end:
-  `go build -o /tmp/x-ui . && XUI_NODE_E2E_BINARY=/tmp/x-ui go test -count=1 -v ./internal/nodee2e/`.
+  `go build -o /tmp/alreef . && ALREEF_NODE_E2E_BINARY=/tmp/alreef go test -count=1 -v ./internal/nodee2e/`.
 - Fuzz targets (`go test -run '^$' -fuzz=<name> -fuzztime=60s <pkg>`):
   `FuzzParseLink` in `./internal/util/link/`, `FuzzDecodeCertPin` in
   `./internal/web/runtime/`, `FuzzParseServerList` in `./internal/pia/`,
@@ -229,19 +229,19 @@ or the admin's browser as something other than data.
 - Frontend: `cd /src/frontend && npx vitest run --project unit --project components`.
   The Storybook browser project needs Chromium and is not provisioned.
 - Live panel:
-  `XUI_DB_FOLDER=/tmp/xui XUI_LOG_FOLDER=/tmp/xui XUI_BIN_FOLDER=/src/build/bin x-ui`.
+  `ALREEF_DB_FOLDER=/tmp/xui ALREEF_LOG_FOLDER=/tmp/xui ALREEF_BIN_FOLDER=/src/build/bin alreef`.
   It prints the generated username and password on first start. With the
-  same environment, `x-ui setting -show true` prints the port and base path,
-  `x-ui setting -username U -password P` sets credentials, and
-  `x-ui setting -getApiToken -tokenName t -tokenScope monitor` (or
+  same environment, `alreef setting -show true` prints the port and base path,
+  `alreef setting -username U -password P` sets credentials, and
+  `alreef setting -getApiToken -tokenName t -tokenScope monitor` (or
   `node-sync`, `admin`) mints a token. Subscription paths are in the
-  `settings` table of `/tmp/xui/x-ui.db`.
+  `settings` table of `/tmp/xui/alreef.db`.
 - Session requests with an unsafe method need the token from
   `GET {base}/csrf-token` in `X-CSRF-Token`; bearer requests do not.
 - Baseline logs from the image build: `/src/.oss-scanner-go-test.log` and
   `/src/.oss-scanner-vitest.log`. A built image does not prove the tests
   passed; read them before blaming a failure on a change.
-- PostgreSQL is not installed. Tests gated on `XUI_TEST_PG_DSN` skip, so a
+- PostgreSQL is not installed. Tests gated on `ALREEF_TEST_PG_DSN` skip, so a
   green run says nothing about the Postgres dialect. Report a Postgres-only
   finding from code reading and say it was not executed.
 - Telegram, Discord, LDAP and SMTP servers are unreachable. Drive those
@@ -303,7 +303,7 @@ separately even when they share a route.
   not authentication; subId and the login are the boundaries.
 - Volumetric denial of service, and exhaustion that needs sustained traffic
   beyond the listener limits in `internal/web/network/`.
-- Behaviour only present under `XUI_DEBUG=true`.
+- Behaviour only present under `ALREEF_DEBUG=true`.
 - The `docs/` site, `tools/`, install and management scripts, Docker files
   and CI workflows.
 - Missing hardening headers or cookie flags with no demonstrated exploit.

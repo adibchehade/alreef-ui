@@ -143,8 +143,8 @@ func initHwidSubRouter(t *testing.T, limit int, options ...SUBControllerOption) 
 		t.Fatalf("write subpage: %v", err)
 	}
 
-	t.Setenv("XUI_DB_FOLDER", tmp)
-	dbtest.InitDB(t, filepath.Join(tmp, "x-ui.db"))
+	t.Setenv("ALREEF_DB_FOLDER", tmp)
+	dbtest.InitDB(t, filepath.Join(tmp, "alreef.db"))
 
 	const subID = "sub-hwid-route"
 	const email = "route@example.com"

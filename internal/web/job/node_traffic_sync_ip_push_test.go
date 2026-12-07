@@ -30,7 +30,7 @@ import (
 // whole table made every node store and echo back the entire fleet's IPs.
 func TestNodeTrafficSyncPushesOnlyHostedClientIps(t *testing.T) {
 	xuilogger.InitLogger(logging.ERROR)
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "alreef.db"))
 	service.StartTrafficWriter()
 	t.Cleanup(service.StopTrafficWriter)
 	runtime.SetManager(runtime.NewManager(runtime.LocalDeps{APIPort: func() int { return 0 }, SetNeedRestart: func() {}}))
@@ -94,7 +94,7 @@ func TestNodeTrafficSyncPushesOnlyHostedClientIps(t *testing.T) {
 func TestNodeTrafficSyncMergesFourOverlappingIPReports(t *testing.T) {
 	loggerInitOnce.Do(func() { xuilogger.InitLogger(logging.ERROR) })
 	isolateIPPollDatabase(t)
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "alreef.db"))
 	service.StartTrafficWriter()
 	t.Cleanup(service.StopTrafficWriter)
 	runtime.SetManager(runtime.NewManager(runtime.LocalDeps{APIPort: func() int { return 0 }, SetNeedRestart: func() {}}))
@@ -218,7 +218,7 @@ func TestNodeTrafficSyncMergesFourOverlappingIPReports(t *testing.T) {
 }
 
 func TestClientIpSyncPostgresScheduler(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("ALREEF_DB_TYPE") != "postgres" || os.Getenv("ALREEF_DB_DSN") == "" {
 		t.Skip("requires PostgreSQL")
 	}
 	t.Run("overlapping reports", TestNodeTrafficSyncMergesFourOverlappingIPReports)
@@ -230,7 +230,7 @@ func TestNodeTrafficSyncDropsObsoleteIPReport(t *testing.T) {
 	for _, stage := range []string{"disable during flat fetch", "disable during attribution fetch", "delete after attribution read"} {
 		t.Run(stage, func(t *testing.T) {
 			isolateIPPollDatabase(t)
-			dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+			dbtest.InitDB(t, filepath.Join(t.TempDir(), "alreef.db"))
 			service.StartTrafficWriter()
 			t.Cleanup(service.StopTrafficWriter)
 			runtime.SetManager(runtime.NewManager(runtime.LocalDeps{APIPort: func() int { return 0 }, SetNeedRestart: func() {}}))
@@ -335,7 +335,7 @@ func TestNodeTrafficSyncDropsObsoleteIPReport(t *testing.T) {
 
 func isolateIPPollDatabase(t *testing.T) {
 	t.Helper()
-	if os.Getenv("XUI_DB_TYPE") != "postgres" {
+	if os.Getenv("ALREEF_DB_TYPE") != "postgres" {
 		return
 	}
 	cleanup, err := testpg.IsolatePackage("job_ip_poll")

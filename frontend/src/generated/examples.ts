@@ -1762,7 +1762,7 @@ export const EXAMPLES: Record<string, unknown> = {
         "detail": "awg"
       }
     ],
-    "installCommand": "sudo /usr/local/x-ui/x-ui install-awg-kernel",
+    "installCommand": "sudo /usr/local/alreef/alreef install-awg-kernel",
     "ready": false
   },
   "RealityScanResult": {

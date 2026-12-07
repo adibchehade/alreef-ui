@@ -62,26 +62,26 @@ func DefaultConfig() Config {
 	}
 }
 
-// ConfigFromEnv builds Config from XUI_TUNNEL_HEALTH_* environment variables.
+// ConfigFromEnv builds Config from ALREEF_TUNNEL_HEALTH_* environment variables.
 //
 // Supported variables:
-//   - XUI_TUNNEL_HEALTH_MONITOR=true
-//   - XUI_TUNNEL_HEALTH_URL=https://www.cloudflare.com/cdn-cgi/trace
-//   - XUI_TUNNEL_HEALTH_PROXY=socks5://127.0.0.1:1080
-//   - XUI_TUNNEL_HEALTH_INTERVAL=30s
-//   - XUI_TUNNEL_HEALTH_TIMEOUT=10s
-//   - XUI_TUNNEL_HEALTH_FAILURES=3
-//   - XUI_TUNNEL_HEALTH_COOLDOWN=5m
+//   - ALREEF_TUNNEL_HEALTH_MONITOR=true
+//   - ALREEF_TUNNEL_HEALTH_URL=https://www.cloudflare.com/cdn-cgi/trace
+//   - ALREEF_TUNNEL_HEALTH_PROXY=socks5://127.0.0.1:1080
+//   - ALREEF_TUNNEL_HEALTH_INTERVAL=30s
+//   - ALREEF_TUNNEL_HEALTH_TIMEOUT=10s
+//   - ALREEF_TUNNEL_HEALTH_FAILURES=3
+//   - ALREEF_TUNNEL_HEALTH_COOLDOWN=5m
 func ConfigFromEnv() Config {
 	cfg := DefaultConfig()
 
-	cfg.Enabled = parseBool(os.Getenv("XUI_TUNNEL_HEALTH_MONITOR"))
-	cfg.URL = firstNonEmpty(os.Getenv("XUI_TUNNEL_HEALTH_URL"), cfg.URL)
-	cfg.ProxyURL = strings.TrimSpace(os.Getenv("XUI_TUNNEL_HEALTH_PROXY"))
-	cfg.Interval = parseDurationEnv("XUI_TUNNEL_HEALTH_INTERVAL", cfg.Interval)
-	cfg.Timeout = parseDurationEnv("XUI_TUNNEL_HEALTH_TIMEOUT", cfg.Timeout)
-	cfg.Cooldown = parseDurationEnv("XUI_TUNNEL_HEALTH_COOLDOWN", cfg.Cooldown)
-	cfg.FailureThreshold = parseIntEnv("XUI_TUNNEL_HEALTH_FAILURES", cfg.FailureThreshold)
+	cfg.Enabled = parseBool(os.Getenv("ALREEF_TUNNEL_HEALTH_MONITOR"))
+	cfg.URL = firstNonEmpty(os.Getenv("ALREEF_TUNNEL_HEALTH_URL"), cfg.URL)
+	cfg.ProxyURL = strings.TrimSpace(os.Getenv("ALREEF_TUNNEL_HEALTH_PROXY"))
+	cfg.Interval = parseDurationEnv("ALREEF_TUNNEL_HEALTH_INTERVAL", cfg.Interval)
+	cfg.Timeout = parseDurationEnv("ALREEF_TUNNEL_HEALTH_TIMEOUT", cfg.Timeout)
+	cfg.Cooldown = parseDurationEnv("ALREEF_TUNNEL_HEALTH_COOLDOWN", cfg.Cooldown)
+	cfg.FailureThreshold = parseIntEnv("ALREEF_TUNNEL_HEALTH_FAILURES", cfg.FailureThreshold)
 
 	return cfg.Normalize()
 }

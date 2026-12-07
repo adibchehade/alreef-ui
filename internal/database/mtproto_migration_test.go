@@ -11,8 +11,8 @@ import (
 func initMtprotoMigrationDB(t *testing.T) {
 	t.Helper()
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	if err := InitDB(filepath.Join(dbDir, "x-ui.db")); err != nil {
+	t.Setenv("ALREEF_DB_FOLDER", dbDir)
+	if err := InitDB(filepath.Join(dbDir, "alreef.db")); err != nil {
 		t.Fatalf("InitDB failed: %v", err)
 	}
 	t.Cleanup(func() { _ = CloseDB() })

@@ -21,7 +21,7 @@ import (
 )
 
 func TestDepletionSettingsAreIndependentAndSurviveLegacySaves(t *testing.T) {
-	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "alreef.db"))
 	setRestartOnClientDisable(t, false)
 	settings := new(SettingService)
 	all, err := settings.GetAllSetting()
@@ -77,8 +77,8 @@ func checkCommittedLocalDepletion(t *testing.T, restart bool) {
 		pendingXraySessionDrop.Store(wasPending)
 		pendingXrayRestart.Store(ordinaryPending)
 	})
-	t.Setenv("XUI_BIN_FOLDER", t.TempDir())
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("ALREEF_BIN_FOLDER", t.TempDir())
+	t.Setenv("ALREEF_LOG_FOLDER", t.TempDir())
 	if err := os.WriteFile(xray.GetBinaryPath(), []byte(fakeXrayCore("26.10.21", true)), 0o755); err != nil {
 		t.Fatal(err)
 	}

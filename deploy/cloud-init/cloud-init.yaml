@@ -10,8 +10,8 @@
 # serial console (owner-only); /etc/motd (world-readable) shows just the access
 # URL + username. Nothing is baked in advance — every instance is unique.
 #
-# Requires the non-interactive install.sh (alreef-ui with XUI_NONINTERACTIVE support).
-# Edit the exported XUI_* knobs in /opt/xui-bootstrap.sh below to customise.
+# Requires the non-interactive install.sh (alreef-ui with ALREEF_NONINTERACTIVE support).
+# Edit the exported ALREEF_* knobs in /opt/xui-bootstrap.sh below to customise.
 # ---------------------------------------------------------------------------
 
 package_update: true
@@ -27,21 +27,21 @@ write_files:
       export DEBIAN_FRONTEND=noninteractive
 
       # --- Non-interactive install knobs --------------------------------------
-      export XUI_NONINTERACTIVE=1
+      export ALREEF_NONINTERACTIVE=1
       # SSL mode: none (plain HTTP, default) | ip | domain
-      export XUI_SSL_MODE="${XUI_SSL_MODE:-none}"
+      export ALREEF_SSL_MODE="${ALREEF_SSL_MODE:-none}"
       # Pin credentials instead of random (leave unset for secure random values):
-      #   export XUI_USERNAME="admin2"
-      #   export XUI_PASSWORD="change-me-please"
-      #   export XUI_PANEL_PORT="2053"
-      #   export XUI_WEB_BASE_PATH="panel"
+      #   export ALREEF_USERNAME="admin2"
+      #   export ALREEF_PASSWORD="change-me-please"
+      #   export ALREEF_PANEL_PORT="2053"
+      #   export ALREEF_WEB_BASE_PATH="panel"
       # Let's Encrypt domain certificate instead of plain HTTP:
-      #   export XUI_SSL_MODE="domain"
-      #   export XUI_DOMAIN="panel.example.com"
-      #   export XUI_ACME_EMAIL="you@example.com"
+      #   export ALREEF_SSL_MODE="domain"
+      #   export ALREEF_DOMAIN="panel.example.com"
+      #   export ALREEF_ACME_EMAIL="you@example.com"
       # PostgreSQL instead of SQLite:
-      #   export XUI_DB_TYPE="postgres"
-      #   export XUI_DB_DSN="postgres://user:pass@host:5432/db?sslmode=disable"
+      #   export ALREEF_DB_TYPE="postgres"
+      #   export ALREEF_DB_DSN="postgres://user:pass@host:5432/db?sslmode=disable"
       # ------------------------------------------------------------------------
 
       curl -fsSL https://raw.githubusercontent.com/adibchehade/alreef-ui/main/install.sh | bash
@@ -50,23 +50,23 @@ write_files:
       # go ONLY to the serial console (/dev/console, owner-only). /etc/motd is
       # world-readable, so it gets just the access URL + username and a pointer
       # to the root-only env file.
-      if [ -r /etc/x-ui/install-result.env ]; then
+      if [ -r /etc/alreef/install-result.env ]; then
         {
           echo
           echo "=== alreef-ui panel credentials (generated on first boot) ==="
-          cat /etc/x-ui/install-result.env
+          cat /etc/alreef/install-result.env
           echo "========================================================"
           echo "Change the password after first login."
         } > /dev/console 2>/dev/null || true
 
         # shellcheck disable=SC1091
-        . /etc/x-ui/install-result.env
+        . /etc/alreef/install-result.env
         {
           echo
           echo "=== alreef-ui panel (generated on first boot) ==="
-          echo "URL:      ${XUI_ACCESS_URL:-unknown}"
-          echo "Username: ${XUI_USERNAME:-unknown}"
-          echo "Password + API token: sudo cat /etc/x-ui/install-result.env"
+          echo "URL:      ${ALREEF_ACCESS_URL:-unknown}"
+          echo "Username: ${ALREEF_USERNAME:-unknown}"
+          echo "Password + API token: sudo cat /etc/alreef/install-result.env"
           echo "============================================="
           echo "Change the password after first login."
         } >> /etc/motd 2>/dev/null || true
@@ -75,4 +75,4 @@ write_files:
 runcmd:
   - [bash, /opt/xui-bootstrap.sh]
 
-final_message: "alreef-ui installed — full credentials in /etc/x-ui/install-result.env (sudo); /etc/motd shows the URL + username only."
+final_message: "alreef-ui installed — full credentials in /etc/alreef/install-result.env (sudo); /etc/motd shows the URL + username only."

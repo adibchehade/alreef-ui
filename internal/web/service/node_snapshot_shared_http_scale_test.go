@@ -35,12 +35,12 @@ import (
 // This measures real V1 snapshot construction, HTTP/gzip and Remote decoding,
 // not real Xray sampling, WAN latency or independent machine CPU utilization.
 // Use only a disposable database. The fixture resets its test tables.
-// SQLite: XUI_SCALE_TEST=1 XUI_SHARED_HTTP_BENCH=1 go test ./internal/web/service -run '^TestNodeSnapshotSharedHTTPScale$' -v -count=1 -timeout=30m
-// PostgreSQL: use XUI_DB_TYPE=postgres and a disposable XUI_DB_DSN instead of XUI_SCALE_TEST.
-// Use XUI_SCALE_SIZES=20 for a smoke run.
+// SQLite: ALREEF_SCALE_TEST=1 ALREEF_SHARED_HTTP_BENCH=1 go test ./internal/web/service -run '^TestNodeSnapshotSharedHTTPScale$' -v -count=1 -timeout=30m
+// PostgreSQL: use ALREEF_DB_TYPE=postgres and a disposable ALREEF_DB_DSN instead of ALREEF_SCALE_TEST.
+// Use ALREEF_SCALE_SIZES=20 for a smoke run.
 func TestNodeSnapshotSharedHTTPScale(t *testing.T) {
-	if os.Getenv("XUI_SHARED_HTTP_BENCH") != "1" {
-		t.Skip("set XUI_SHARED_HTTP_BENCH=1 and use a disposable scale database")
+	if os.Getenv("ALREEF_SHARED_HTTP_BENCH") != "1" {
+		t.Skip("set ALREEF_SHARED_HTTP_BENCH=1 and use a disposable scale database")
 	}
 	for _, n := range scaleSizes(t, 5400) {
 		t.Run(fmt.Sprint(n), func(t *testing.T) {
@@ -294,11 +294,11 @@ func TestNodeSnapshotSharedHTTPScale(t *testing.T) {
 			}))
 			t.Cleanup(foregroundServer.Close)
 			samples := 24
-			if raw := os.Getenv("XUI_SHARED_HTTP_SAMPLES"); raw != "" {
+			if raw := os.Getenv("ALREEF_SHARED_HTTP_SAMPLES"); raw != "" {
 				var err error
 				samples, err = strconv.Atoi(raw)
 				if err != nil || samples < 1 || samples > 1000 {
-					t.Fatal("XUI_SHARED_HTTP_SAMPLES must be between 1 and 1000")
+					t.Fatal("ALREEF_SHARED_HTTP_SAMPLES must be between 1 and 1000")
 				}
 			}
 			if err := source.Model(&xray.ClientTraffic{}).Where("email IN ?", emails).Updates(map[string]any{"up": 0, "down": 0}).Error; err != nil {
@@ -411,7 +411,7 @@ func TestNodeSnapshotSharedHTTPScale(t *testing.T) {
 				}
 			}
 			t.Logf("SHARED_HTTP_EXACT targets=%d up=%d down=%d latest_timestamps=%v", len(targets), nodes*samples*100, nodes*samples*200, lastSubscriptionFetch)
-			if os.Getenv("XUI_SHARED_HTTP_PRESENCE_BENCH") == "1" {
+			if os.Getenv("ALREEF_SHARED_HTTP_PRESENCE_BENCH") == "1" {
 				measureSharedHTTPPresence(t, db, svc, foregroundServer, n, nodes, samples)
 			}
 		})

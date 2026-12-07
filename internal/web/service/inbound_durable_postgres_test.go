@@ -15,8 +15,8 @@ import (
 
 func durablePostgresDB(t *testing.T) *gorm.DB {
 	t.Helper()
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || strings.TrimSpace(os.Getenv("XUI_DB_DSN")) == "" {
-		t.Skip("set XUI_DB_TYPE=postgres and XUI_DB_DSN to run commit-failure injection")
+	if os.Getenv("ALREEF_DB_TYPE") != "postgres" || strings.TrimSpace(os.Getenv("ALREEF_DB_DSN")) == "" {
+		t.Skip("set ALREEF_DB_TYPE=postgres and ALREEF_DB_DSN to run commit-failure injection")
 	}
 	portConflictLoggerOnce.Do(func() { xuilogger.InitLogger(logging.ERROR) })
 	if err := database.InitDB(""); err != nil {
